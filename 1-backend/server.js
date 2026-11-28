@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const tiendas = require('./src/routes/tiendas');
@@ -10,18 +12,12 @@ require('./src/db');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+const publicDir = path.join(__dirname, 'public');
+const indexHtml = path.join(publicDir, 'index.html');
+const tienePagina = fs.existsSync(indexHtml);
 
 app.use(cors());
 app.use(express.json());
-
-app.get('/', (_req, res) => {
-  res.json({
-    nombre: 'EmprendeYa API',
-    descripcion: 'Marketplace hondureño para emprendedores, compradores y afiliados.',
-    moneda: 'HNL',
-    docs: '/api',
-  });
-});
 
 app.get('/api', (_req, res) => {
   res.json({
@@ -44,7 +40,14 @@ app.use('/api/chat', chat);
 app.use('/api/ordenes', ordenes);
 app.get('/r/:codigo', resolverEnlace);
 
-app.use((_req, res) => {
+if (tienePagina) {
+  app.use(express.static(publicDir));
+}
+
+app.use((req, res) => {
+  if (req.method === 'GET' && tienePagina && !req.path.startsWith('/api') && !req.path.startsWith('/r/')) {
+    return res.sendFile(indexHtml);
+  }
   res.status(404).json({ error: 'Ruta no encontrada.' });
 });
 
