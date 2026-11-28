@@ -20,3 +20,19 @@ export async function api(path, { method = 'GET', body } = {}) {
 
   return data
 }
+
+export async function subirImagen(archivo) {
+  const form = new FormData()
+  form.append('imagen', archivo)
+  const response = await fetch(`${API_URL}/imagenes`, { method: 'POST', body: form })
+  let data = null
+  try {
+    data = await response.json()
+  } catch {
+    data = null
+  }
+  if (!response.ok) {
+    throw new Error(data?.error || 'No se pudo subir la imagen')
+  }
+  return data
+}

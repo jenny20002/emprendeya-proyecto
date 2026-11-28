@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import { api } from '../api'
+import { api, subirImagen } from '../api'
+import { urlImagen } from '../format'
+import { guardarMiTienda } from '../misTiendas'
+import MiTienda from './MiTienda'
 
 const fotos = [
   ['Café', 'https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop&w=1200&q=80'],
@@ -29,9 +32,11 @@ export default function CrearTienda({ onNavigate }) {
   const [tienda, setTienda] = useState(tiendaInicial)
   const [producto, setProducto] = useState(productoInicial)
   const [tiendaCreada, setTiendaCreada] = useState(null)
+  const [archivo, setArchivo] = useState(null)
   const [publicado, setPublicado] = useState(null)
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [revision, setRevision] = useState(0)
 
   function setCampoTienda(campo, valor) {
     setTienda((prev) => ({ ...prev, [campo]: valor }))
@@ -53,22 +58,34 @@ export default function CrearTienda({ onNavigate }) {
         tiendaActual = await api('/tiendas', { method: 'POST', body: tienda })
         tiendaId = tiendaActual.id
         setTiendaCreada(tiendaActual)
+        guardarMiTienda(tiendaActual)
+      }
+      let imagen = producto.imagen
+      if (archivo) {
+        const subida = await subirImagen(archivo)
+        imagen = subida.url
+      }
+      if (!imagen) {
+        throw new Error('Sube una foto desde tu dispositivo o elige una foto de muestra. Un enlace de Instagram no sirve como imagen.')
       }
       const nuevo = await api('/productos', {
         method: 'POST',
         body: {
           tiendaId,
+          codigoDueno: tiendaActual.codigoDueno,
           nombre: producto.nombre,
           descripcion: producto.descripcion,
           precio: Number(producto.precio),
           tipo: producto.tipo,
           categoria: producto.categoria,
-          imagen: producto.imagen,
+          imagen,
           destacado: producto.destacado,
         },
       })
       setPublicado(nuevo)
       setProducto(productoInicial)
+      setArchivo(null)
+      setRevision((valor) => valor + 1)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -109,10 +126,30 @@ export default function CrearTienda({ onNavigate }) {
             </select>
           </div>
           <input className="field" required placeholder="Categoría del producto" value={producto.categoria} onChange={(e) => setCampoProducto('categoria', e.target.value)} />
-          <input className="field" required placeholder="URL de la imagen" value={producto.imagen} onChange={(e) => setCampoProducto('imagen', e.target.value)} />
+          <label className="block text-sm font-bold text-slate-700">
+            Sube la foto del producto
+            <input
+              className="field mt-1"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              onChange={(event) => {
+                const file = event.target.files?.[0] || null
+                setArchivo(file)
+                if (file) setCampoProducto('imagen', '')
+              }}
+            />
+          </label>
+          <p className="text-xs text-slate-500">JPG, PNG, WEBP o GIF, hasta 5 MB. Un enlace de Instagram no carga como foto del producto.</p>
+          {(archivo || producto.imagen) && (
+            <img
+              src={archivo ? URL.createObjectURL(archivo) : urlImagen(producto.imagen)}
+              alt="Vista previa"
+              className="h-36 w-full rounded-2xl object-cover"
+            />
+          )}
           <div className="flex flex-wrap gap-2">
             {fotos.map(([label, url]) => (
-              <button key={label} type="button" className="rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-[#F97316]" onClick={() => setCampoProducto('imagen', url)}>
+              <button key={label} type="button" className="rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-[#F97316]" onClick={() => { setArchivo(null); setCampoProducto('imagen', url) }}>
                 Foto de {label}
               </button>
             ))}
@@ -136,6 +173,7 @@ export default function CrearTienda({ onNavigate }) {
           </button>
         </div>
       </form>
+      <MiTienda key={revision} />
     </section>
   )
 }

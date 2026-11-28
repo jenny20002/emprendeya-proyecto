@@ -86,7 +86,24 @@ db.exec(`
   );
 `);
 
+const columnasTienda = db.prepare('PRAGMA table_info(tiendas)').all();
+if (!columnasTienda.some((columna) => columna.name === 'codigo_dueno')) {
+  db.exec('ALTER TABLE tiendas ADD COLUMN codigo_dueno TEXT');
+}
+
 seedIfEmpty(db);
+
+const bloquearSemilla = db.prepare(
+  `UPDATE tiendas SET codigo_dueno = 'SEMILLA' WHERE nombre = ? AND codigo_dueno IS NULL`
+);
+for (const nombre of [
+  'Café de Altura Copán',
+  'Artesanías Lenca',
+  'Cursos Digitales HN',
+  'Repostería Catracha',
+]) {
+  bloquearSemilla.run(nombre);
+}
 
 function mapTienda(row) {
   if (!row) return null;

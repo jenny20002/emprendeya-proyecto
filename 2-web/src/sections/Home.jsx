@@ -1,6 +1,7 @@
 import { MessageCircle, Store, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { urlImagen } from '../format'
 import ProductCard from '../components/ProductCard'
 
 const pilares = [
@@ -52,7 +53,7 @@ export default function Home({ onNavigate, onAdd, onChat, onAffiliate }) {
         </div>
         <div className="relative">
           {portada ? (
-            <img src={portada.imagen} alt={portada.nombre} className="h-[420px] w-full rounded-[2rem] object-cover shadow-[0_24px_60px_-28px_rgba(30,58,138,0.7)]" />
+            <img src={urlImagen(portada.imagen)} alt={portada.nombre} className="h-[420px] w-full rounded-[2rem] object-cover shadow-[0_24px_60px_-28px_rgba(30,58,138,0.7)]" />
           ) : (
             <div className="h-[420px] rounded-[2rem] bg-[#1E3A8A]" />
           )}

@@ -6,6 +6,7 @@ dist-ssr/
 *.log
 .DS_Store
 
+1-backend/uploads/
 1-backend/data/*.sqlite
 1-backend/data/*.sqlite-journal
 1-backend/data/*.sqlite-wal

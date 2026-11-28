@@ -16,6 +16,10 @@ router.get('/', (req, res) => {
 
   const filtros = [];
   const params = [];
+  const tiendaIdFiltro = Number(req.query.tiendaId);
+  if (req.query.tiendaId !== undefined && req.query.tiendaId !== '' && (!Number.isInteger(tiendaIdFiltro) || tiendaIdFiltro <= 0)) {
+    return res.status(400).json({ error: 'tiendaId inválido.' });
+  }
   if (categoria) {
     filtros.push('p.categoria = ? COLLATE NOCASE');
     params.push(categoria);
@@ -23,6 +27,10 @@ router.get('/', (req, res) => {
   if (tipo) {
     filtros.push('p.tipo = ?');
     params.push(tipo);
+  }
+  if (Number.isInteger(tiendaIdFiltro) && tiendaIdFiltro > 0) {
+    filtros.push('p.tienda_id = ?');
+    params.push(tiendaIdFiltro);
   }
 
   const where = filtros.length ? `WHERE ${filtros.join(' AND ')}` : '';
@@ -67,9 +75,12 @@ router.post('/', (req, res) => {
     return res.status(400).json({ error: 'numResenas debe ser un entero mayor o igual a 0.' });
   }
 
-  const tienda = db.prepare('SELECT id FROM tiendas WHERE id = ?').get(tiendaId);
+  const tienda = db.prepare('SELECT id, codigo_dueno FROM tiendas WHERE id = ?').get(tiendaId);
   if (!tienda) {
     return res.status(404).json({ error: 'La tienda no existe.' });
+  }
+  if (tienda.codigo_dueno && tienda.codigo_dueno !== 'SEMILLA' && texto(req.body?.codigoDueno) !== tienda.codigo_dueno) {
+    return res.status(403).json({ error: 'Para publicar en esta tienda necesitas el acceso de quien la creó.' });
   }
 
   const resultado = db
@@ -94,6 +105,41 @@ router.post('/', (req, res) => {
 
   const producto = db.prepare(`${PRODUCTO_SELECT} WHERE p.id = ?`).get(resultado.lastInsertRowid);
   res.status(201).json(mapProducto(producto));
+});
+
+router.put('/:id', (req, res) => {
+  const id = Number(req.params.id);
+  const actual = db
+    .prepare(
+      `SELECT p.*, t.codigo_dueno
+       FROM productos p
+       JOIN tiendas t ON t.id = p.tienda_id
+       WHERE p.id = ?`
+    )
+    .get(id);
+  if (!actual) return res.status(404).json({ error: 'El producto no existe.' });
+  if (!actual.codigo_dueno || actual.codigo_dueno === 'SEMILLA' || texto(req.body?.codigoDueno) !== actual.codigo_dueno) {
+    return res.status(403).json({ error: 'No puedes modificar este producto.' });
+  }
+
+  const nombre = texto(req.body?.nombre);
+  const descripcion = texto(req.body?.descripcion);
+  const precio = Number(req.body?.precio);
+  const tipo = normalizarTipo(req.body?.tipo);
+  const categoria = texto(req.body?.categoria);
+  const imagen = texto(req.body?.imagen) || actual.imagen;
+  const destacado = req.body?.destacado ? 1 : 0;
+  if (!nombre || !descripcion || !Number.isFinite(precio) || precio <= 0 || !tipo || !categoria) {
+    return res.status(400).json({ error: 'Revisa nombre, descripción, precio, tipo y categoría.' });
+  }
+
+  db.prepare(
+    `UPDATE productos
+     SET nombre = ?, descripcion = ?, precio = ?, tipo = ?, categoria = ?, imagen = ?, destacado = ?
+     WHERE id = ?`
+  ).run(nombre, descripcion, precio, tipo, categoria, imagen, destacado, id);
+
+  res.json(mapProducto(db.prepare(`${PRODUCTO_SELECT} WHERE p.id = ?`).get(id)));
 });
 
 module.exports = router;

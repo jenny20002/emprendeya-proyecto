@@ -2,7 +2,7 @@ import { Minus, Plus, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../api'
 import { useCart } from '../context/CartContext'
-import { lempiras } from '../format'
+import { lempiras, urlImagen } from '../format'
 
 export default function CartDrawer() {
   const cart = useCart()
@@ -64,7 +64,7 @@ export default function CartDrawer() {
           )}
           {cart.items.map((item) => (
             <div key={item.productoId} className="flex gap-3 rounded-3xl border border-slate-100 p-3">
-              <img src={item.imagen} alt="" className="h-20 w-20 rounded-2xl object-cover" />
+              <img src={urlImagen(item.imagen)} alt="" className="h-20 w-20 rounded-2xl object-cover" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold text-[#1E3A8A]">{item.nombre}</p>
                 <p className="text-xs text-slate-500">{item.tienda}</p>

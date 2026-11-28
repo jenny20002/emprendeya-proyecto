@@ -6,6 +6,7 @@ const tiendas = require('./src/routes/tiendas');
 const productos = require('./src/routes/productos');
 const chat = require('./src/routes/chat');
 const ordenes = require('./src/routes/ordenes');
+const imagenes = require('./src/routes/imagenes');
 const { router: afiliados, resolverEnlace } = require('./src/routes/afiliados');
 
 require('./src/db');
@@ -38,7 +39,9 @@ app.use('/api/productos', productos);
 app.use('/api/afiliados', afiliados);
 app.use('/api/chat', chat);
 app.use('/api/ordenes', ordenes);
+app.use('/api/imagenes', imagenes);
 app.get('/r/:codigo', resolverEnlace);
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 if (tienePagina) {
   app.use(express.static(publicDir));

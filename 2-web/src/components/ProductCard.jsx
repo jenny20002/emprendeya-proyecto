@@ -1,5 +1,5 @@
 import { Link2, MessageCircle, ShoppingBag } from 'lucide-react'
-import { lempiras, tipoLabel } from '../format'
+import { lempiras, tipoLabel, urlImagen } from '../format'
 import Stars from './Stars'
 
 export default function ProductCard({ producto, onAdd, onChat, onAffiliate }) {
@@ -7,7 +7,7 @@ export default function ProductCard({ producto, onAdd, onChat, onAffiliate }) {
     <article className="card flex h-full flex-col overflow-hidden">
       <div className="relative">
         <img
-          src={producto.imagen}
+          src={urlImagen(producto.imagen)}
           alt={producto.nombre}
           className="h-52 w-full object-cover"
         />

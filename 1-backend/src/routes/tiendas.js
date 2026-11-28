@@ -1,8 +1,21 @@
+const crypto = require('crypto');
 const express = require('express');
 const { db, mapTienda } = require('../db');
 const { texto } = require('../utils');
 
 const router = express.Router();
+
+function codigoNuevo() {
+  return `TD${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+}
+
+function conAcceso(tienda) {
+  return { ...mapTienda(tienda), codigoDueno: tienda.codigo_dueno };
+}
+
+function buscarDueno(id) {
+  return db.prepare('SELECT * FROM tiendas WHERE id = ?').get(id);
+}
 
 router.get('/', (_req, res) => {
   const filas = db
@@ -21,6 +34,32 @@ router.get('/', (_req, res) => {
       totalProductos: fila.total_productos,
     }))
   );
+});
+
+router.post('/reclamar', (req, res) => {
+  const nombre = texto(req.body?.nombre);
+  const telefono = texto(req.body?.telefono).replace(/[^\d+]/g, '');
+  if (!nombre || !telefono) {
+    return res.status(400).json({ error: 'Escribe el nombre de la tienda y el teléfono con el que la creaste.' });
+  }
+
+  const candidatas = db.prepare('SELECT * FROM tiendas WHERE nombre = ? COLLATE NOCASE').all(nombre);
+  const tienda = candidatas.find((fila) => (fila.telefono || '').replace(/[^\d+]/g, '') === telefono);
+  if (!tienda) {
+    return res.status(404).json({ error: 'No hay una tienda con ese nombre y teléfono.' });
+  }
+  if (tienda.codigo_dueno === 'SEMILLA') {
+    return res.status(403).json({ error: 'Esta tienda es de ejemplo y no se puede reclamar.' });
+  }
+  if (tienda.codigo_dueno) {
+    return res.status(409).json({
+      error: 'Esta tienda ya tiene un acceso. Ábrela desde el mismo navegador donde la creaste.',
+    });
+  }
+
+  const codigo = codigoNuevo();
+  db.prepare('UPDATE tiendas SET codigo_dueno = ? WHERE id = ?').run(codigo, tienda.id);
+  res.json(conAcceso({ ...tienda, codigo_dueno: codigo }));
 });
 
 router.post('/', (req, res) => {
@@ -42,15 +81,42 @@ router.post('/', (req, res) => {
     });
   }
 
+  const codigo = codigoNuevo();
   const resultado = db
     .prepare(
-      `INSERT INTO tiendas (nombre, descripcion, ubicacion, categoria, telefono)
-       VALUES (?, ?, ?, ?, ?)`
+      `INSERT INTO tiendas (nombre, descripcion, ubicacion, categoria, telefono, codigo_dueno)
+       VALUES (?, ?, ?, ?, ?, ?)`
     )
-    .run(nombre, descripcion, ubicacion, categoria, telefono);
+    .run(nombre, descripcion, ubicacion, categoria, telefono, codigo);
 
-  const tienda = db.prepare('SELECT * FROM tiendas WHERE id = ?').get(resultado.lastInsertRowid);
-  res.status(201).json(mapTienda(tienda));
+  const tienda = buscarDueno(resultado.lastInsertRowid);
+  res.status(201).json(conAcceso(tienda));
+});
+
+router.put('/:id', (req, res) => {
+  const id = Number(req.params.id);
+  const tienda = buscarDueno(id);
+  if (!tienda) return res.status(404).json({ error: 'La tienda no existe.' });
+  if (!tienda.codigo_dueno || tienda.codigo_dueno === 'SEMILLA' || texto(req.body?.codigoDueno) !== tienda.codigo_dueno) {
+    return res.status(403).json({ error: 'No puedes modificar esta tienda.' });
+  }
+
+  const nombre = texto(req.body?.nombre);
+  const descripcion = texto(req.body?.descripcion);
+  const ubicacion = texto(req.body?.ubicacion);
+  const categoria = texto(req.body?.categoria);
+  const telefono = texto(req.body?.telefono) || null;
+  if (!nombre || !descripcion || !ubicacion || !categoria) {
+    return res.status(400).json({ error: 'Completa nombre, descripción, ubicación y categoría.' });
+  }
+
+  db.prepare(
+    `UPDATE tiendas
+     SET nombre = ?, descripcion = ?, ubicacion = ?, categoria = ?, telefono = ?
+     WHERE id = ?`
+  ).run(nombre, descripcion, ubicacion, categoria, telefono, id);
+
+  res.json(conAcceso(buscarDueno(id)));
 });
 
 module.exports = router;
