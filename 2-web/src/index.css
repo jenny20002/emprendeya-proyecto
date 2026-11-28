@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+  --color-brand: #1e3a8a;
+  --color-brand-dark: #172554;
+  --color-coral: #f97316;
+  --color-ink: #0f172a;
+  --color-paper: #f4f7fb;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-sans);
+  background:
+    radial-gradient(1200px 500px at 100% -10%, rgba(249, 115, 22, 0.16), transparent 55%),
+    radial-gradient(900px 420px at -10% 0%, rgba(30, 58, 138, 0.12), transparent 50%),
+    var(--color-paper);
+  color: var(--color-ink);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+}
+
+.card {
+  background: white;
+  border-radius: 1.5rem;
+  box-shadow: 0 18px 50px -28px rgba(30, 58, 138, 0.55);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 999px;
+  padding: 0.72rem 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  transform: none;
+  cursor: wait;
+}
+
+.btn-coral {
+  background: #f97316;
+  color: white;
+}
+
+.btn-coral:hover {
+  background: #ea580c;
+}
+
+.btn-brand {
+  background: #1e3a8a;
+  color: white;
+}
+
+.btn-brand:hover {
+  background: #172554;
+}
+
+.btn-ghost {
+  background: white;
+  color: #1e3a8a;
+  border: 1px solid rgba(30, 58, 138, 0.16);
+}
+
+.btn-ghost:hover {
+  background: #eff6ff;
+}
+
+.field {
+  width: 100%;
+  border-radius: 1rem;
+  border: 1px solid #e2e8f0;
+  background: white;
+  padding: 0.8rem 0.95rem;
+  outline: none;
+}
+
+.field:focus {
+  border-color: #1e3a8a;
+  box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.12);
+}

@@ -1,0 +1,141 @@
+import { useState } from 'react'
+import { api } from '../api'
+
+const fotos = [
+  ['Café', 'https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop&w=1200&q=80'],
+  ['Artesanía', 'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=1200&q=80'],
+  ['Curso', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80'],
+]
+
+const tiendaInicial = {
+  nombre: '',
+  descripcion: '',
+  ubicacion: '',
+  categoria: '',
+  telefono: '',
+}
+
+const productoInicial = {
+  nombre: '',
+  descripcion: '',
+  precio: '',
+  tipo: 'fisico',
+  categoria: '',
+  imagen: '',
+  destacado: false,
+}
+
+export default function CrearTienda({ onNavigate }) {
+  const [tienda, setTienda] = useState(tiendaInicial)
+  const [producto, setProducto] = useState(productoInicial)
+  const [tiendaCreada, setTiendaCreada] = useState(null)
+  const [publicado, setPublicado] = useState(null)
+  const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
+
+  function setCampoTienda(campo, valor) {
+    setTienda((prev) => ({ ...prev, [campo]: valor }))
+  }
+
+  function setCampoProducto(campo, valor) {
+    setProducto((prev) => ({ ...prev, [campo]: valor }))
+  }
+
+  async function publicar(event) {
+    event.preventDefault()
+    setError('')
+    setPublicado(null)
+    setEnviando(true)
+    try {
+      let tiendaId = tiendaCreada?.id
+      let tiendaActual = tiendaCreada
+      if (!tiendaId) {
+        tiendaActual = await api('/tiendas', { method: 'POST', body: tienda })
+        tiendaId = tiendaActual.id
+        setTiendaCreada(tiendaActual)
+      }
+      const nuevo = await api('/productos', {
+        method: 'POST',
+        body: {
+          tiendaId,
+          nombre: producto.nombre,
+          descripcion: producto.descripcion,
+          precio: Number(producto.precio),
+          tipo: producto.tipo,
+          categoria: producto.categoria,
+          imagen: producto.imagen,
+          destacado: producto.destacado,
+        },
+      })
+      setPublicado(nuevo)
+      setProducto(productoInicial)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <section className="mx-auto max-w-6xl px-4 py-12">
+      <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#F97316]">Soluciones para emprendedores</p>
+      <h1 className="font-display max-w-3xl text-4xl text-[#1E3A8A] sm:text-5xl">Crea tu tienda y publica hoy</h1>
+      <p className="mt-3 max-w-2xl text-slate-600">
+        La vitrina es gratis. Llenas los datos de tu emprendimiento, subes el primer producto y aparece en el marketplace.
+      </p>
+
+      <form onSubmit={publicar} className="mt-8 grid gap-6 lg:grid-cols-2">
+        <fieldset className="card space-y-3 p-6">
+          <legend className="font-display text-2xl text-[#1E3A8A]">1. Tu tienda</legend>
+          <input className="field" required placeholder="Nombre de la tienda" value={tienda.nombre} onChange={(e) => setCampoTienda('nombre', e.target.value)} disabled={Boolean(tiendaCreada)} />
+          <textarea className="field min-h-28" required placeholder="Qué vendes y de dónde eres" value={tienda.descripcion} onChange={(e) => setCampoTienda('descripcion', e.target.value)} disabled={Boolean(tiendaCreada)} />
+          <input className="field" required placeholder="Ubicación, ej. Comayagua, Comayagua" value={tienda.ubicacion} onChange={(e) => setCampoTienda('ubicacion', e.target.value)} disabled={Boolean(tiendaCreada)} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input className="field" required placeholder="Categoría" value={tienda.categoria} onChange={(e) => setCampoTienda('categoria', e.target.value)} disabled={Boolean(tiendaCreada)} />
+            <input className="field" placeholder="Teléfono +504" value={tienda.telefono} onChange={(e) => setCampoTienda('telefono', e.target.value)} disabled={Boolean(tiendaCreada)} />
+          </div>
+          {tiendaCreada && <p className="text-sm font-semibold text-emerald-700">Tienda lista: {tiendaCreada.nombre}. Puedes publicar otro producto.</p>}
+        </fieldset>
+
+        <fieldset className="card space-y-3 p-6">
+          <legend className="font-display text-2xl text-[#1E3A8A]">2. Tu primer producto</legend>
+          <input className="field" required placeholder="Nombre del producto" value={producto.nombre} onChange={(e) => setCampoProducto('nombre', e.target.value)} />
+          <textarea className="field min-h-28" required placeholder="Descripción" value={producto.descripcion} onChange={(e) => setCampoProducto('descripcion', e.target.value)} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input className="field" required type="number" min="1" step="0.01" placeholder="Precio en lempiras" value={producto.precio} onChange={(e) => setCampoProducto('precio', e.target.value)} />
+            <select className="field" value={producto.tipo} onChange={(e) => setCampoProducto('tipo', e.target.value)}>
+              <option value="fisico">Físico</option>
+              <option value="digital">Digital</option>
+            </select>
+          </div>
+          <input className="field" required placeholder="Categoría del producto" value={producto.categoria} onChange={(e) => setCampoProducto('categoria', e.target.value)} />
+          <input className="field" required placeholder="URL de la imagen" value={producto.imagen} onChange={(e) => setCampoProducto('imagen', e.target.value)} />
+          <div className="flex flex-wrap gap-2">
+            {fotos.map(([label, url]) => (
+              <button key={label} type="button" className="rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-[#F97316]" onClick={() => setCampoProducto('imagen', url)}>
+                Foto de {label}
+              </button>
+            ))}
+          </div>
+          <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+            <input type="checkbox" checked={producto.destacado} onChange={(e) => setCampoProducto('destacado', e.target.checked)} />
+            Marcar como destacado
+          </label>
+        </fieldset>
+
+        <div className="lg:col-span-2">
+          {error && <p className="mb-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+          {publicado && (
+            <p className="mb-3 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+              {publicado.nombre} ya está en la tienda {publicado.tienda?.nombre}.{' '}
+              <button type="button" className="font-bold underline" onClick={() => onNavigate('marketplace')}>Ver marketplace</button>
+            </p>
+          )}
+          <button className="btn btn-coral" disabled={enviando}>
+            {enviando ? 'Publicando…' : tiendaCreada ? 'Publicar otro producto' : 'Crear tienda y publicar'}
+          </button>
+        </div>
+      </form>
+    </section>
+  )
+}

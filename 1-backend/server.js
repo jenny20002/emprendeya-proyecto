@@ -1,0 +1,61 @@
+const express = require('express');
+const cors = require('cors');
+const tiendas = require('./src/routes/tiendas');
+const productos = require('./src/routes/productos');
+const chat = require('./src/routes/chat');
+const ordenes = require('./src/routes/ordenes');
+const { router: afiliados, resolverEnlace } = require('./src/routes/afiliados');
+
+require('./src/db');
+
+const app = express();
+const PORT = Number(process.env.PORT) || 3000;
+
+app.use(cors());
+app.use(express.json());
+
+app.get('/', (_req, res) => {
+  res.json({
+    nombre: 'EmprendeYa API',
+    descripcion: 'Marketplace hondureño para emprendedores, compradores y afiliados.',
+    moneda: 'HNL',
+    docs: '/api',
+  });
+});
+
+app.get('/api', (_req, res) => {
+  res.json({
+    productos: 'GET /api/productos?categoria=&tipo=fisico|digital',
+    publicarProducto: 'POST /api/productos',
+    tiendas: 'GET /api/tiendas',
+    crearTienda: 'POST /api/tiendas',
+    afiliados: 'POST /api/afiliados/generar',
+    referido: 'GET /r/:codigo',
+    chat: 'GET /api/chat/:productoId',
+    enviarMensaje: 'POST /api/chat',
+    ordenes: 'POST /api/ordenes',
+  });
+});
+
+app.use('/api/tiendas', tiendas);
+app.use('/api/productos', productos);
+app.use('/api/afiliados', afiliados);
+app.use('/api/chat', chat);
+app.use('/api/ordenes', ordenes);
+app.get('/r/:codigo', resolverEnlace);
+
+app.use((_req, res) => {
+  res.status(404).json({ error: 'Ruta no encontrada.' });
+});
+
+app.use((err, _req, res, _next) => {
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({ error: 'El cuerpo de la petición no es JSON válido.' });
+  }
+  console.error(err);
+  res.status(500).json({ error: 'Error interno del servidor.' });
+});
+
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`EmprendeYa API escuchando en http://localhost:${PORT}`);
+});
