@@ -134,6 +134,9 @@ function Perfil({ usuario, actualizar, salir, onNavigate }) {
           <button className="btn btn-ghost mt-3 w-full" type="button" onClick={() => onNavigate('mensajes')}>
             Ver mensajes
           </button>
+          <button className="btn btn-ghost mt-3 w-full" type="button" onClick={() => onNavigate('pedidos')}>
+            Ver pedidos
+          </button>
           <button className="btn btn-ghost mt-3 w-full" type="button" onClick={cerrar}>Cerrar sesión</button>
         </aside>
         <form className="card space-y-3 p-6" onSubmit={guardar}>

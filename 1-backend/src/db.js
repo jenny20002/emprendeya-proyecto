@@ -116,6 +116,29 @@ function asegurarColumna(tabla, columna, sql) {
 asegurarColumna('tiendas', 'codigo_dueno', 'ALTER TABLE tiendas ADD COLUMN codigo_dueno TEXT');
 asegurarColumna('tiendas', 'usuario_id', 'ALTER TABLE tiendas ADD COLUMN usuario_id INTEGER');
 asegurarColumna('ordenes', 'usuario_id', 'ALTER TABLE ordenes ADD COLUMN usuario_id INTEGER');
+asegurarColumna('orden_items', 'tipo', 'ALTER TABLE orden_items ADD COLUMN tipo TEXT');
+asegurarColumna('orden_items', 'tienda_id', 'ALTER TABLE orden_items ADD COLUMN tienda_id INTEGER');
+asegurarColumna('orden_items', 'descripcion', 'ALTER TABLE orden_items ADD COLUMN descripcion TEXT');
+
+db.exec(`
+  UPDATE orden_items
+  SET tipo = (SELECT p.tipo FROM productos p WHERE p.id = orden_items.producto_id)
+  WHERE tipo IS NULL
+    AND EXISTS (SELECT 1 FROM productos p WHERE p.id = orden_items.producto_id);
+
+  UPDATE orden_items
+  SET tienda_id = (SELECT p.tienda_id FROM productos p WHERE p.id = orden_items.producto_id)
+  WHERE tienda_id IS NULL
+    AND EXISTS (SELECT 1 FROM productos p WHERE p.id = orden_items.producto_id);
+
+  CREATE TABLE IF NOT EXISTS entregas_digitales (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    orden_item_id INTEGER NOT NULL UNIQUE,
+    token_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (orden_item_id) REFERENCES orden_items(id)
+  );
+`);
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS conversaciones (

@@ -11,6 +11,7 @@ export default function Footer({ onNavigate }) {
     ['contacto', 'Contacto'],
     ['cuenta', 'Mi cuenta'],
     ['mensajes', 'Mensajes'],
+    ['pedidos', 'Pedidos'],
   ]
 
   return (

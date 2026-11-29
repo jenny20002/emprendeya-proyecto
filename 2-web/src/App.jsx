@@ -14,6 +14,7 @@ import Home from './sections/Home'
 import HojaRuta from './sections/HojaRuta'
 import Marketplace from './sections/Marketplace'
 import Mensajes from './sections/Mensajes'
+import Pedidos from './sections/Pedidos'
 import Nosotros from './sections/Nosotros'
 import Planes from './sections/Planes'
 import Tiendas from './sections/Tiendas'
@@ -30,6 +31,7 @@ const vistas = {
   contacto: Contacto,
   cuenta: Cuenta,
   mensajes: Mensajes,
+  pedidos: Pedidos,
 }
 
 function Shell() {
@@ -78,7 +80,7 @@ function Shell() {
         />
       </main>
       <Footer onNavigate={setSeccion} />
-      <CartDrawer />
+      <CartDrawer onNavigate={setSeccion} />
       {chat && (
         <ChatModal
           producto={chat.producto}

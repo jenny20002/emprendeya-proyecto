@@ -18,6 +18,7 @@ const extra = [
   ['ruta', 'Hoja de ruta'],
   ['contacto', 'Contacto y soporte'],
   ['mensajes', 'Mensajes'],
+  ['pedidos', 'Pedidos'],
 ]
 
 export default function Navbar({ seccion, onNavigate }) {

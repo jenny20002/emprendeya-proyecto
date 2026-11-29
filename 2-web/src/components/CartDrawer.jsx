@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
-import { lempiras, urlImagen } from '../format'
+import { lempiras, tipoLabel, urlImagen } from '../format'
 
-export default function CartDrawer() {
+export default function CartDrawer({ onNavigate }) {
   const cart = useCart()
   const { usuario } = useAuth()
   const [enviando, setEnviando] = useState(false)
@@ -74,7 +74,11 @@ export default function CartDrawer() {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold text-[#1E3A8A]">{item.nombre}</p>
                 <p className="text-xs text-slate-500">{item.tienda}</p>
-                <p className="mt-1 font-semibold">{lempiras(item.precio)}</p>
+                <p className="mt-1 font-semibold">
+                  {lempiras(item.precio)}
+                  {item.tipo ? ` · ${tipoLabel(item.tipo)}` : ''}
+                </p>
+                <p className="text-xs text-slate-500">Subtotal {lempiras(item.precio * item.cantidad)}</p>
                 <div className="mt-2 flex items-center gap-2">
                   <button className="grid h-8 w-8 place-items-center rounded-full bg-slate-100" onClick={() => cart.setCantidad(item.productoId, item.cantidad - 1)} aria-label="Restar">
                     <Minus size={14} />
@@ -92,8 +96,9 @@ export default function CartDrawer() {
           ))}
           {orden && (
             <div className="rounded-3xl bg-emerald-50 p-4 text-sm text-emerald-900">
-              <p className="font-bold">Compra registrada · orden #{orden.id}</p>
-              <p className="mt-1">Total {lempiras(orden.total)}. Plataforma {lempiras(orden.comisiones.plataformaMonto)}.</p>
+              <p className="font-bold">Compra registrada · pedido #{orden.id}</p>
+              <p className="mt-1">Total {lempiras(orden.total)}. Estado: pendiente de pago.</p>
+              <p className="mt-1">No hay una pasarela configurada, así que el pedido no queda marcado como pagado.</p>
               {orden.vinoPorAfiliado && (
                 <p className="mt-1">Llegó por el afiliado {orden.nombreAfiliado}. Comisión {lempiras(orden.comisiones.afiliadoMonto)}.</p>
               )}
@@ -112,12 +117,29 @@ export default function CartDrawer() {
           </label>
           <div className="flex items-end justify-between">
             <span className="text-sm font-semibold text-slate-500">Subtotal</span>
+            <span className="font-semibold text-[#1E3A8A]">{lempiras(cart.subtotal)}</span>
+          </div>
+          <div className="flex items-end justify-between">
+            <span className="text-sm font-semibold text-slate-500">Total</span>
             <span className="font-display text-3xl text-[#1E3A8A]">{lempiras(cart.subtotal)}</span>
           </div>
           {error && <p className="rounded-2xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-          <button className="btn btn-coral w-full" disabled={enviando || cart.items.length === 0}>
-            {enviando ? 'Procesando…' : 'Finalizar compra'}
-          </button>
+          {usuario ? (
+            <button className="btn btn-coral w-full" disabled={enviando || cart.items.length === 0}>
+              {enviando ? 'Procesando…' : 'Finalizar compra'}
+            </button>
+          ) : (
+            <button
+              className="btn btn-coral w-full"
+              type="button"
+              onClick={() => {
+                cart.setOpen(false)
+                onNavigate?.('cuenta')
+              }}
+            >
+              Inicia sesión para comprar
+            </button>
+          )}
         </form>
       </aside>
     </div>

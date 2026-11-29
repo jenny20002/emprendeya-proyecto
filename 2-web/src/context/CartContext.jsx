@@ -26,6 +26,7 @@ export function CartProvider({ children }) {
           precio: producto.precio,
           imagen: producto.imagen,
           tienda: producto.tienda?.nombre || '',
+          tipo: producto.tipo,
           cantidad: 1,
         },
       ]

@@ -157,13 +157,11 @@ curl -X POST http://localhost:3000/api/chat \
 
 ### `POST /api/ordenes`
 
-Procesa la compra del carrito. `codigoAfiliado` es opcional; si viene, la orden queda marcada como referida.
+Registra la compra del carrito. Hace falta una sesión: el comprador queda identificado con su cuenta. Cada línea guarda el nombre, la descripción, el tipo, la cantidad y el precio del momento. El estado inicial es `pendiente de pago`. No existe una pasarela configurada, así que la API rechaza marcarlo como `pagado`.
 
-```bash
-curl -X POST http://localhost:3000/api/ordenes \
-  -H "Content-Type: application/json" \
-  -d "{\"comprador\":\"Carlos Mejía\",\"codigoAfiliado\":\"EYA1B2C3D4\",\"items\":[{\"productoId\":1,\"cantidad\":2},{\"productoId\":8,\"cantidad\":1}]}"
-```
+`GET /api/ordenes/mias` devuelve el historial de quien compró. `GET /api/ordenes/recibidas` devuelve los pedidos que incluyen productos de una tienda vinculada a la sesión. `PATCH /api/ordenes/:id/estado` permite al comprador cancelar antes del envío y al dueño de todas las tiendas del pedido usar `confirmado`, `preparando`, `enviado`, `entregado` o `cancelado`.
+
+Los productos digitales quedan con una entrega preparada. `GET /api/ordenes/:id/items/:itemId/entrega` solo responde al comprador de ese pedido, y el contenido sigue bloqueado mientras no haya una confirmación real del pago.
 
 ## Datos iniciales
 

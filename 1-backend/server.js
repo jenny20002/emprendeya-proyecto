@@ -37,6 +37,8 @@ app.get('/api', (_req, res) => {
     conversaciones: 'GET /api/chat/conversaciones',
     enviarMensaje: 'POST /api/chat/conversaciones/:id/mensajes',
     ordenes: 'POST /api/ordenes',
+    misPedidos: 'GET /api/ordenes/mias',
+    pedidosRecibidos: 'GET /api/ordenes/recibidas',
     registro: 'POST /api/usuarios',
     sesion: 'GET|POST|DELETE /api/sesion',
     perfil: 'PUT /api/usuarios/yo',
