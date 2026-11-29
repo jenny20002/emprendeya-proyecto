@@ -1,11 +1,10 @@
 const crypto = require('crypto');
 const fs = require('fs');
-const path = require('path');
 const express = require('express');
 const multer = require('multer');
+const { uploadsDir } = require('../paths');
 
 const router = express.Router();
-const uploadsDir = path.join(__dirname, '..', '..', 'uploads');
 fs.mkdirSync(uploadsDir, { recursive: true });
 
 const extensiones = {
@@ -31,6 +30,9 @@ const upload = multer({
 });
 
 router.post('/', (req, res) => {
+  if (!req.usuario) {
+    return res.status(401).json({ error: 'Inicia sesión para subir una imagen.' });
+  }
   upload.single('imagen')(req, res, (error) => {
     if (error) {
       const mensaje = error.code === 'LIMIT_FILE_SIZE'

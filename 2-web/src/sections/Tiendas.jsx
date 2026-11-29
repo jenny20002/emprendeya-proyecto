@@ -2,7 +2,7 @@ import { MapPin, Phone } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 
-export default function Tiendas({ onNavigate }) {
+export default function Tiendas({ onNavigate, onChat }) {
   const [tiendas, setTiendas] = useState([])
   const [error, setError] = useState('')
 
@@ -35,7 +35,10 @@ export default function Tiendas({ onNavigate }) {
               </p>
             )}
             <p className="mt-4 text-sm font-bold text-[#1E3A8A]">{tienda.totalProductos} productos publicados</p>
-            <button className="btn btn-ghost mt-4" onClick={() => onNavigate('marketplace')}>Ver catálogo</button>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button className="btn btn-ghost" onClick={() => onNavigate('marketplace')}>Ver catálogo</button>
+              <button className="btn btn-brand" onClick={() => onChat({ tienda: { id: tienda.id, nombre: tienda.nombre } })}>Chatear con la tienda</button>
+            </div>
           </article>
         ))}
       </div>

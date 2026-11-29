@@ -1,0 +1,21 @@
+# El disco persistente de Render solo puede adjuntarse a un servicio de pago
+# y queda activo cuando este Blueprint se sincroniza en el panel.
+# El nombre coincide con el servicio ya publicado (emprendeya-proyecto.onrender.com).
+services:
+  - type: web
+    name: emprendeya-proyecto
+    runtime: node
+    rootDir: 1-backend
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: DATA_DIR
+        value: /var/data
+      - key: UPLOADS_DIR
+        value: /var/data/uploads
+    disk:
+      name: emprendeya-data
+      mountPath: /var/data
+      sizeGB: 1

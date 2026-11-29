@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const express = require('express');
 const { db, mapTienda } = require('../db');
 const { texto } = require('../utils');
+const { exigirSesion, autorizarTienda } = require('../auth');
 
 const router = express.Router();
 
@@ -36,6 +37,20 @@ router.get('/', (_req, res) => {
   );
 });
 
+router.get('/mias', exigirSesion, (req, res) => {
+  const filas = db
+    .prepare(
+      `SELECT t.*, COUNT(p.id) AS total_productos
+       FROM tiendas t
+       LEFT JOIN productos p ON p.tienda_id = t.id
+       WHERE t.usuario_id = ?
+       GROUP BY t.id
+       ORDER BY t.nombre COLLATE NOCASE`
+    )
+    .all(req.usuario.id);
+  res.json(filas.map((fila) => ({ ...conAcceso(fila), totalProductos: fila.total_productos, vinculada: true })));
+});
+
 router.post('/reclamar', (req, res) => {
   const nombre = texto(req.body?.nombre);
   const telefono = texto(req.body?.telefono).replace(/[^\d+]/g, '');
@@ -62,7 +77,7 @@ router.post('/reclamar', (req, res) => {
   res.json(conAcceso({ ...tienda, codigo_dueno: codigo }));
 });
 
-router.post('/', (req, res) => {
+router.post('/', exigirSesion, (req, res) => {
   const nombre = texto(req.body?.nombre);
   const descripcion = texto(req.body?.descripcion);
   const ubicacion = texto(req.body?.ubicacion);
@@ -84,10 +99,10 @@ router.post('/', (req, res) => {
   const codigo = codigoNuevo();
   const resultado = db
     .prepare(
-      `INSERT INTO tiendas (nombre, descripcion, ubicacion, categoria, telefono, codigo_dueno)
-       VALUES (?, ?, ?, ?, ?, ?)`
+      `INSERT INTO tiendas (nombre, descripcion, ubicacion, categoria, telefono, codigo_dueno, usuario_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
     )
-    .run(nombre, descripcion, ubicacion, categoria, telefono, codigo);
+    .run(nombre, descripcion, ubicacion, categoria, telefono, codigo, req.usuario.id);
 
   const tienda = buscarDueno(resultado.lastInsertRowid);
   res.status(201).json(conAcceso(tienda));
@@ -97,7 +112,7 @@ router.put('/:id', (req, res) => {
   const id = Number(req.params.id);
   const tienda = buscarDueno(id);
   if (!tienda) return res.status(404).json({ error: 'La tienda no existe.' });
-  if (!tienda.codigo_dueno || tienda.codigo_dueno === 'SEMILLA' || texto(req.body?.codigoDueno) !== tienda.codigo_dueno) {
+  if (!autorizarTienda(tienda, req)) {
     return res.status(403).json({ error: 'No puedes modificar esta tienda.' });
   }
 
@@ -116,7 +131,27 @@ router.put('/:id', (req, res) => {
      WHERE id = ?`
   ).run(nombre, descripcion, ubicacion, categoria, telefono, id);
 
-  res.json(conAcceso(buscarDueno(id)));
+  const actualizada = buscarDueno(id);
+  res.json({ ...conAcceso(actualizada), vinculada: Boolean(actualizada.usuario_id) });
+});
+
+router.post('/:id/vincular', exigirSesion, (req, res) => {
+  const id = Number(req.params.id);
+  const tienda = buscarDueno(id);
+  if (!tienda) return res.status(404).json({ error: 'La tienda no existe.' });
+  if (tienda.codigo_dueno === 'SEMILLA') {
+    return res.status(403).json({ error: 'Esta tienda es de ejemplo y no se puede vincular.' });
+  }
+  if (tienda.usuario_id && Number(tienda.usuario_id) !== Number(req.usuario.id)) {
+    return res.status(403).json({ error: 'Esta tienda ya pertenece a otra cuenta.' });
+  }
+  if (!tienda.codigo_dueno || texto(req.body?.codigoDueno) !== tienda.codigo_dueno) {
+    return res.status(403).json({ error: 'El código de acceso no coincide con esta tienda.' });
+  }
+  if (!tienda.usuario_id) {
+    db.prepare('UPDATE tiendas SET usuario_id = ? WHERE id = ? AND usuario_id IS NULL').run(req.usuario.id, id);
+  }
+  res.json({ ...conAcceso(buscarDueno(id)), vinculada: true });
 });
 
 module.exports = router;

@@ -9,6 +9,8 @@ export default function Footer({ onNavigate }) {
     ['nosotros', 'Nosotros'],
     ['ruta', 'Hoja de ruta'],
     ['contacto', 'Contacto'],
+    ['cuenta', 'Mi cuenta'],
+    ['mensajes', 'Mensajes'],
   ]
 
   return (

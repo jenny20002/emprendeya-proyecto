@@ -67,16 +67,17 @@ router.post('/', (req, res) => {
       .prepare(
         `INSERT INTO ordenes (
            comprador, total, comision_afiliado, comision_plataforma,
-           codigo_afiliado, vino_por_afiliado
-         ) VALUES (?, ?, ?, ?, ?, ?)`
+           codigo_afiliado, vino_por_afiliado, usuario_id
+         ) VALUES (?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
-        comprador,
+        comprador || req.usuario?.nombre || null,
         total,
         comisionAfiliado,
         comisionPlataforma,
         codigoAfiliado,
-        enlace ? 1 : 0
+        enlace ? 1 : 0,
+        req.usuario ? req.usuario.id : null
       );
 
     const insertarItem = db.prepare(

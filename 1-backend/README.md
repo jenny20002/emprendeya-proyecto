@@ -22,7 +22,41 @@ El servidor escucha en el puerto **3000** y en todas las interfaces (`0.0.0.0`),
 - Emulador Android (AVD): `http://10.0.2.2:3000`
 - Otro puerto: `PORT=3001 npm start`
 
-La base queda en `1-backend/data/emprendeya.sqlite`.
+Sin variables de entorno, la base queda en `1-backend/data/emprendeya.sqlite` y las fotos subidas en `1-backend/uploads/`. Esos directorios están en `.gitignore`. En el disco efímero de Render se pierden al reiniciar o volver a desplegar.
+
+## Persistencia
+
+La API sigue usando SQLite. Si `DATA_DIR` apunta a otro directorio y ahí todavía no hay `emprendeya.sqlite`, al arrancar (o con `npm run migrar`) se copian la base, el WAL y el SHM desde `1-backend/data`. La copia conserva identificadores, relaciones y filas. El archivo original no se borra. Si el destino ya tiene base, no se pisa.
+
+`UPLOADS_DIR` funciona igual con las fotos: se copian las que falten en el destino y se conservan las de `1-backend/uploads`.
+
+| Variable | Uso | Valor en Render |
+| --- | --- | --- |
+| `PORT` | Puerto del servidor. Si no existe, usa 3000. | Lo asigna Render. |
+| `DATA_DIR` | Carpeta de `emprendeya.sqlite`. | `/var/data` |
+| `UPLOADS_DIR` | Carpeta servida en `/uploads`. | `/var/data/uploads` |
+
+El ejemplo está en `1-backend/.env.example`. El archivo `.env` no se sube al repositorio.
+
+`render.yaml`, en la raíz del repo, declara el servicio `emprendeya-proyecto`, esas dos variables y un disco de 1 GB montado en `/var/data`. Render solo admite ese disco en un servicio de pago, y el archivo no lo activa solo: hay que sincronizar el Blueprint en el panel (o montar el disco a mano en Disks, con la misma ruta y las mismas variables). Esta copia del repositorio no tiene acceso al panel ni una clave de Render, así que el disco del servicio que ya está en línea sigue pendiente de ese paso.
+
+Lo que hoy responde `https://emprendeya-proyecto.onrender.com` vive en el disco efímero de esa instancia. Desde aquí no se puede copiar. En la auditoría solo estaba el catálogo de ejemplo; si la base del disco nuevo arranca vacía, la semilla vuelve a crear esas cuatro tiendas y diez productos. Las filas creadas después en el disco efímero, y que no estén en `1-backend/data`, no entran en esa copia.
+
+## Chat
+
+Los mensajes que ya estaban en `mensajes_chat` se conservan y siguen sin usuario: nadie les inventa una cuenta. `GET /api/chat/:productoId` devuelve solo esos mensajes antiguos.
+
+Una conversación nueva une la cuenta del comprador con la tienda y, si nace desde un producto, también con ese producto. Se abre con `POST /api/chat/conversaciones`. Comprador y emprendedor escriben en `POST /api/chat/conversaciones/:id/mensajes`. El rol sale de la cuenta, no de lo que envíe el navegador. `GET /api/chat/conversaciones` lista solo las conversaciones de quien inició sesión. Otra cuenta recibe 404.
+
+Si la tienda todavía no tiene dueño vinculado, el comprador puede escribir y el mensaje queda guardado. Nadie responde como emprendedor hasta que esa tienda esté unida a una cuenta real.
+
+## Cuentas
+
+`POST /api/usuarios` crea la cuenta con nombre, correo, teléfono opcional y contraseña. La contraseña se guarda con `scrypt` y un salt aleatorio; la respuesta no incluye el hash. `POST /api/sesion` inicia sesión, `DELETE /api/sesion` la cierra y `GET /api/sesion` devuelve el perfil o `usuario: null`. La sesión es una cookie `ey_sesion` HttpOnly, de 14 días. En HTTPS lleva la marca Secure.
+
+`PUT /api/usuarios/yo` actualiza nombre, correo, teléfono y fotografía. La misma cuenta puede comprar y administrar tiendas: no hay un rol que la limite a una sola cosa.
+
+Crear una tienda, editar una tienda ya vinculada, subir una imagen y escribir en el chat como emprendedor exigen sesión. El marketplace, el directorio, el chat de lectura y la compra siguen abiertos para quien no tiene cuenta. Una tienda de ejemplo (`SEMILLA`) no se vincula. Una tienda anterior se une a la cuenta solo con `POST /api/tiendas/:id/vincular` y el código de acceso que se entregó al crearla. Si ya pertenece a otra cuenta, la operación se rechaza.
 
 ## Comisiones
 

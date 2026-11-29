@@ -1,6 +1,7 @@
 const express = require('express');
 const { db, mapProducto, PRODUCTO_SELECT } = require('../db');
 const { texto, normalizarTipo } = require('../utils');
+const { autorizarTienda } = require('../auth');
 
 const router = express.Router();
 
@@ -75,11 +76,11 @@ router.post('/', (req, res) => {
     return res.status(400).json({ error: 'numResenas debe ser un entero mayor o igual a 0.' });
   }
 
-  const tienda = db.prepare('SELECT id, codigo_dueno FROM tiendas WHERE id = ?').get(tiendaId);
+  const tienda = db.prepare('SELECT * FROM tiendas WHERE id = ?').get(tiendaId);
   if (!tienda) {
     return res.status(404).json({ error: 'La tienda no existe.' });
   }
-  if (tienda.codigo_dueno && tienda.codigo_dueno !== 'SEMILLA' && texto(req.body?.codigoDueno) !== tienda.codigo_dueno) {
+  if (tienda.codigo_dueno !== 'SEMILLA' && !autorizarTienda(tienda, req)) {
     return res.status(403).json({ error: 'Para publicar en esta tienda necesitas el acceso de quien la creó.' });
   }
 
@@ -111,14 +112,14 @@ router.put('/:id', (req, res) => {
   const id = Number(req.params.id);
   const actual = db
     .prepare(
-      `SELECT p.*, t.codigo_dueno
+      `SELECT p.*, t.codigo_dueno, t.usuario_id
        FROM productos p
        JOIN tiendas t ON t.id = p.tienda_id
        WHERE p.id = ?`
     )
     .get(id);
   if (!actual) return res.status(404).json({ error: 'El producto no existe.' });
-  if (!actual.codigo_dueno || actual.codigo_dueno === 'SEMILLA' || texto(req.body?.codigoDueno) !== actual.codigo_dueno) {
+  if (!autorizarTienda({ id: actual.tienda_id, codigo_dueno: actual.codigo_dueno, usuario_id: actual.usuario_id }, req)) {
     return res.status(403).json({ error: 'No puedes modificar este producto.' });
   }
 

@@ -40,7 +40,7 @@ export default function ProductCard({ producto, onAdd, onChat, onAffiliate }) {
             Agregar al Carrito
           </button>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <button className="btn btn-ghost w-full px-2 text-xs sm:text-sm" onClick={() => onChat(producto)}>
+            <button className="btn btn-ghost w-full px-2 text-xs sm:text-sm" onClick={() => onChat({ producto })}>
               <MessageCircle size={15} />
               Chatear con Emprendedor
             </button>

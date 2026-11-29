@@ -1,12 +1,15 @@
-const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 const { seedIfEmpty } = require('./seed');
+const { dataDir, uploadsDir, dbFileName } = require('./paths');
+const { prepararAlmacenamiento } = require('./migrateStorage');
 
-const dataDir = path.join(__dirname, '..', 'data');
-fs.mkdirSync(dataDir, { recursive: true });
+const almacenamiento = prepararAlmacenamiento();
+console.log(
+  `Almacenamiento: base ${almacenamiento.base} en ${dataDir}; imágenes ${almacenamiento.imagenes} en ${uploadsDir}`
+);
 
-const db = new Database(path.join(dataDir, 'emprendeya.sqlite'));
+const db = new Database(path.join(dataDir, dbFileName));
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
@@ -84,11 +87,90 @@ db.exec(`
     FOREIGN KEY (orden_id) REFERENCES ordenes(id),
     FOREIGN KEY (producto_id) REFERENCES productos(id)
   );
+
+  CREATE TABLE IF NOT EXISTS usuarios (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL,
+    correo TEXT NOT NULL UNIQUE,
+    telefono TEXT,
+    password_hash TEXT NOT NULL,
+    foto TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS sesiones (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id INTEGER NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+  );
 `);
 
-const columnasTienda = db.prepare('PRAGMA table_info(tiendas)').all();
-if (!columnasTienda.some((columna) => columna.name === 'codigo_dueno')) {
-  db.exec('ALTER TABLE tiendas ADD COLUMN codigo_dueno TEXT');
+function asegurarColumna(tabla, columna, sql) {
+  const columnas = db.prepare(`PRAGMA table_info(${tabla})`).all();
+  if (!columnas.some((item) => item.name === columna)) db.exec(sql);
+}
+
+asegurarColumna('tiendas', 'codigo_dueno', 'ALTER TABLE tiendas ADD COLUMN codigo_dueno TEXT');
+asegurarColumna('tiendas', 'usuario_id', 'ALTER TABLE tiendas ADD COLUMN usuario_id INTEGER');
+asegurarColumna('ordenes', 'usuario_id', 'ALTER TABLE ordenes ADD COLUMN usuario_id INTEGER');
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS conversaciones (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    tienda_id INTEGER NOT NULL,
+    producto_id INTEGER,
+    comprador_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (tienda_id) REFERENCES tiendas(id),
+    FOREIGN KEY (producto_id) REFERENCES productos(id),
+    FOREIGN KEY (comprador_id) REFERENCES usuarios(id)
+  );
+
+  CREATE UNIQUE INDEX IF NOT EXISTS conversaciones_producto_comprador
+    ON conversaciones(producto_id, comprador_id)
+    WHERE producto_id IS NOT NULL;
+
+  CREATE UNIQUE INDEX IF NOT EXISTS conversaciones_tienda_comprador
+    ON conversaciones(tienda_id, comprador_id)
+    WHERE producto_id IS NULL;
+`);
+
+const columnasMensaje = db.prepare('PRAGMA table_info(mensajes_chat)').all();
+const productoObligatorio = columnasMensaje.find((columna) => columna.name === 'producto_id')?.notnull === 1;
+const tieneConversacion = columnasMensaje.some((columna) => columna.name === 'conversacion_id');
+const tieneUsuarioMensaje = columnasMensaje.some((columna) => columna.name === 'usuario_id');
+if (productoObligatorio || !tieneConversacion || !tieneUsuarioMensaje) {
+  const conversacionSql = tieneConversacion ? 'conversacion_id' : 'NULL';
+  const usuarioSql = tieneUsuarioMensaje ? 'usuario_id' : 'NULL';
+  db.pragma('foreign_keys = OFF');
+  db.exec(`
+    BEGIN;
+    CREATE TABLE mensajes_chat_nueva (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      producto_id INTEGER,
+      remitente TEXT NOT NULL,
+      rol TEXT NOT NULL CHECK (rol IN ('comprador', 'emprendedor')),
+      mensaje TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      conversacion_id INTEGER,
+      usuario_id INTEGER,
+      FOREIGN KEY (producto_id) REFERENCES productos(id),
+      FOREIGN KEY (conversacion_id) REFERENCES conversaciones(id),
+      FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+    );
+    INSERT INTO mensajes_chat_nueva (
+      id, producto_id, remitente, rol, mensaje, created_at, conversacion_id, usuario_id
+    )
+    SELECT id, producto_id, remitente, rol, mensaje, created_at, ${conversacionSql}, ${usuarioSql}
+    FROM mensajes_chat;
+    DROP TABLE mensajes_chat;
+    ALTER TABLE mensajes_chat_nueva RENAME TO mensajes_chat;
+    COMMIT;
+  `);
+  db.pragma('foreign_keys = ON');
 }
 
 seedIfEmpty(db);
@@ -148,6 +230,8 @@ function mapMensaje(row) {
   return {
     id: row.id,
     productoId: row.producto_id,
+    conversacionId: row.conversacion_id || null,
+    usuarioId: row.usuario_id || null,
     remitente: row.remitente,
     rol: row.rol,
     mensaje: row.mensaje,

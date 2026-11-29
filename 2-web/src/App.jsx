@@ -4,13 +4,16 @@ import CartDrawer from './components/CartDrawer'
 import ChatModal from './components/ChatModal'
 import Footer from './components/Footer'
 import Navbar from './components/Navbar'
+import { AuthProvider } from './context/AuthContext'
 import { CartProvider, useCart } from './context/CartContext'
 import Afiliados from './sections/Afiliados'
 import Contacto from './sections/Contacto'
+import Cuenta from './sections/Cuenta'
 import CrearTienda from './sections/CrearTienda'
 import Home from './sections/Home'
 import HojaRuta from './sections/HojaRuta'
 import Marketplace from './sections/Marketplace'
+import Mensajes from './sections/Mensajes'
 import Nosotros from './sections/Nosotros'
 import Planes from './sections/Planes'
 import Tiendas from './sections/Tiendas'
@@ -25,6 +28,8 @@ const vistas = {
   nosotros: Nosotros,
   ruta: HojaRuta,
   contacto: Contacto,
+  cuenta: Cuenta,
+  mensajes: Mensajes,
 }
 
 function Shell() {
@@ -74,7 +79,15 @@ function Shell() {
       </main>
       <Footer onNavigate={setSeccion} />
       <CartDrawer />
-      {chat && <ChatModal producto={chat} onClose={() => setChat(null)} />}
+      {chat && (
+        <ChatModal
+          producto={chat.producto}
+          tienda={chat.tienda}
+          conversacionId={chat.conversacionId}
+          onClose={() => setChat(null)}
+          onNavigate={setSeccion}
+        />
+      )}
       {afiliado && <AffiliateModal producto={afiliado} onClose={() => setAfiliado(null)} />}
     </div>
   )
@@ -82,8 +95,10 @@ function Shell() {
 
 export default function App() {
   return (
-    <CartProvider>
-      <Shell />
-    </CartProvider>
+    <AuthProvider>
+      <CartProvider>
+        <Shell />
+      </CartProvider>
+    </AuthProvider>
   )
 }

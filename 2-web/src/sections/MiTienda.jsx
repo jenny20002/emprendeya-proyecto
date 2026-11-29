@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, subirImagen } from '../api'
 import { urlImagen } from '../format'
+import { useAuth } from '../context/AuthContext'
 import { guardarMiTienda, leerMisTiendas } from '../misTiendas'
 
 function EditorProducto({ producto, codigoDueno, onGuardado }) {
@@ -154,16 +155,48 @@ function PanelTienda({ acceso, onNombre }) {
 }
 
 export default function MiTienda() {
+  const { usuario } = useAuth()
   const [accesos, setAccesos] = useState(leerMisTiendas)
   const [nombre, setNombre] = useState('')
   const [telefono, setTelefono] = useState('')
   const [error, setError] = useState('')
 
+  useEffect(() => {
+    if (!usuario) return undefined
+    let activo = true
+    async function sincronizar() {
+      for (const acceso of leerMisTiendas()) {
+        if (!acceso.codigoDueno) continue
+        try {
+          await api(`/tiendas/${acceso.id}/vincular`, {
+            method: 'POST',
+            body: { codigoDueno: acceso.codigoDueno },
+          })
+        } catch {
+          // El código no corresponde a esta cuenta o la tienda es de ejemplo.
+        }
+      }
+      const mias = await api('/tiendas/mias')
+      mias.forEach((tienda) => guardarMiTienda(tienda))
+      if (activo) setAccesos(leerMisTiendas())
+    }
+    sincronizar().catch(() => {})
+    return () => {
+      activo = false
+    }
+  }, [usuario])
+
   async function reclamar(event) {
     event.preventDefault()
     setError('')
     try {
-      const tienda = await api('/tiendas/reclamar', { method: 'POST', body: { nombre, telefono } })
+      let tienda = await api('/tiendas/reclamar', { method: 'POST', body: { nombre, telefono } })
+      if (usuario && tienda.codigoDueno) {
+        tienda = await api(`/tiendas/${tienda.id}/vincular`, {
+          method: 'POST',
+          body: { codigoDueno: tienda.codigoDueno },
+        })
+      }
       setAccesos(guardarMiTienda(tienda))
       setNombre('')
       setTelefono('')
@@ -177,7 +210,7 @@ export default function MiTienda() {
       <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#F97316]">Tu vitrina</p>
       <h2 className="font-display text-3xl text-[#1E3A8A]">Ver y modificar tu tienda</h2>
       <p className="mt-2 max-w-2xl text-sm text-slate-600">
-        Si creaste la tienda en este navegador, aparece aquí. Si la creaste antes, recupérala con el mismo nombre y teléfono.
+        Si creaste la tienda en este navegador, aparece aquí. Al iniciar sesión se vincula a tu cuenta solo si el código de acceso coincide. Si la creaste antes y todavía no tiene código, recupérala con el mismo nombre y teléfono.
       </p>
 
       {accesos.length === 0 && (

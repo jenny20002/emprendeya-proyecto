@@ -3,6 +3,7 @@ dist/
 dist-ssr/
 .env
 .env.*
+!.env.example
 *.log
 .DS_Store
 
@@ -11,3 +12,4 @@ dist-ssr/
 1-backend/data/*.sqlite-journal
 1-backend/data/*.sqlite-wal
 1-backend/data/*.sqlite-shm
+respaldos/

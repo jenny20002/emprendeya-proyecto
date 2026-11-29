@@ -8,6 +8,9 @@ const chat = require('./src/routes/chat');
 const ordenes = require('./src/routes/ordenes');
 const imagenes = require('./src/routes/imagenes');
 const { router: afiliados, resolverEnlace } = require('./src/routes/afiliados');
+const cuenta = require('./src/routes/cuenta');
+const { uploadsDir } = require('./src/paths');
+const { leerSesion } = require('./src/auth');
 
 require('./src/db');
 
@@ -17,8 +20,10 @@ const publicDir = path.join(__dirname, 'public');
 const indexHtml = path.join(publicDir, 'index.html');
 const tienePagina = fs.existsSync(indexHtml);
 
-app.use(cors());
+app.set('trust proxy', 1);
+app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
+app.use(leerSesion);
 
 app.get('/api', (_req, res) => {
   res.json({
@@ -29,10 +34,17 @@ app.get('/api', (_req, res) => {
     afiliados: 'POST /api/afiliados/generar',
     referido: 'GET /r/:codigo',
     chat: 'GET /api/chat/:productoId',
-    enviarMensaje: 'POST /api/chat',
+    conversaciones: 'GET /api/chat/conversaciones',
+    enviarMensaje: 'POST /api/chat/conversaciones/:id/mensajes',
     ordenes: 'POST /api/ordenes',
+    registro: 'POST /api/usuarios',
+    sesion: 'GET|POST|DELETE /api/sesion',
+    perfil: 'PUT /api/usuarios/yo',
+    misTiendas: 'GET /api/tiendas/mias',
   });
 });
+
+app.use('/api', cuenta);
 
 app.use('/api/tiendas', tiendas);
 app.use('/api/productos', productos);
@@ -41,7 +53,7 @@ app.use('/api/chat', chat);
 app.use('/api/ordenes', ordenes);
 app.use('/api/imagenes', imagenes);
 app.get('/r/:codigo', resolverEnlace);
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', express.static(uploadsDir));
 
 if (tienePagina) {
   app.use(express.static(publicDir));

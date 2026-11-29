@@ -1,6 +1,8 @@
-import { Menu, ShoppingBag, X, ChevronDown } from 'lucide-react'
+import { Menu, ShoppingBag, X, ChevronDown, UserRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
+import { urlImagen } from '../format'
 
 const principales = [
   ['inicio', 'Inicio'],
@@ -15,10 +17,12 @@ const extra = [
   ['nosotros', 'Nosotros y equipo'],
   ['ruta', 'Hoja de ruta'],
   ['contacto', 'Contacto y soporte'],
+  ['mensajes', 'Mensajes'],
 ]
 
 export default function Navbar({ seccion, onNavigate }) {
   const { cantidad, setOpen } = useCart()
+  const { usuario } = useAuth()
   const [menu, setMenu] = useState(false)
   const [mas, setMas] = useState(false)
 
@@ -95,7 +99,15 @@ export default function Navbar({ seccion, onNavigate }) {
             </div>
           </nav>
 
-          <button className="btn btn-coral ml-auto px-3 py-2 lg:ml-2" onClick={() => setOpen(true)}>
+          <button className="btn btn-ghost ml-auto px-3 py-2 lg:ml-2" onClick={() => ir('cuenta')}>
+            {usuario?.foto ? (
+              <img src={urlImagen(usuario.foto)} alt="" className="h-6 w-6 rounded-full object-cover" />
+            ) : (
+              <UserRound size={18} />
+            )}
+            <span className="hidden sm:inline">{usuario ? usuario.nombre.split(' ')[0] : 'Entrar'}</span>
+          </button>
+          <button className="btn btn-coral px-3 py-2" onClick={() => setOpen(true)}>
             <ShoppingBag size={18} />
             <span className="hidden sm:inline">Carrito</span>
             <span className="grid h-5 min-w-5 place-items-center rounded-full bg-white px-1 text-xs text-[#F97316]">
@@ -112,7 +124,7 @@ export default function Navbar({ seccion, onNavigate }) {
         </div>
         {menu && (
           <div className="space-y-1 border-t border-slate-100 px-4 py-3 lg:hidden">
-            {[...principales, ...extra].map(([id, label]) => (
+            {[...principales, ...extra, ['cuenta', usuario ? 'Mi cuenta' : 'Entrar']].map(([id, label]) => (
               <button
                 key={id}
                 onClick={() => ir(id)}

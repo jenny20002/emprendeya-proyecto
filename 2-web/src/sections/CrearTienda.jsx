@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api, subirImagen } from '../api'
 import { urlImagen } from '../format'
+import { useAuth } from '../context/AuthContext'
 import { guardarMiTienda } from '../misTiendas'
 import MiTienda from './MiTienda'
 
@@ -29,6 +30,7 @@ const productoInicial = {
 }
 
 export default function CrearTienda({ onNavigate }) {
+  const { usuario } = useAuth()
   const [tienda, setTienda] = useState(tiendaInicial)
   const [producto, setProducto] = useState(productoInicial)
   const [tiendaCreada, setTiendaCreada] = useState(null)
@@ -100,6 +102,12 @@ export default function CrearTienda({ onNavigate }) {
       <p className="mt-3 max-w-2xl text-slate-600">
         La vitrina es gratis. Llenas los datos de tu emprendimiento, subes el primer producto y aparece en el marketplace.
       </p>
+      {!usuario && (
+        <p className="mt-4 rounded-2xl bg-orange-50 px-4 py-3 text-sm text-slate-700">
+          Para crear la tienda y que quede en tu cuenta, primero{' '}
+          <button type="button" className="font-bold text-[#F97316] underline" onClick={() => onNavigate('cuenta')}>inicia sesión</button>.
+        </p>
+      )}
 
       <form onSubmit={publicar} className="mt-8 grid gap-6 lg:grid-cols-2">
         <fieldset className="card space-y-3 p-6">

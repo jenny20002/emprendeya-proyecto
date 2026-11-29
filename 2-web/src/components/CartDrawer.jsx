@@ -1,14 +1,20 @@
 import { Minus, Plus, Trash2, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { lempiras, urlImagen } from '../format'
 
 export default function CartDrawer() {
   const cart = useCart()
+  const { usuario } = useAuth()
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
   const [orden, setOrden] = useState(null)
+
+  useEffect(() => {
+    if (usuario && !cart.comprador) cart.setComprador(usuario.nombre)
+  }, [usuario, cart])
 
   if (!cart.open) return null
 
