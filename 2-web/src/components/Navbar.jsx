@@ -86,7 +86,7 @@ export default function Navbar({ seccion, onNavigate }) {
               </button>
               {mas && (
                 <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white p-2 shadow-[0_18px_50px_-24px_rgba(30,58,138,0.6)]">
-                  {extra.map(([id, label]) => (
+                  {[...extra, ...(usuario?.esAdmin ? [['admin', 'Administración']] : [])].map(([id, label]) => (
                     <button
                       key={id}
                       onClick={() => ir(id)}
@@ -125,7 +125,7 @@ export default function Navbar({ seccion, onNavigate }) {
         </div>
         {menu && (
           <div className="space-y-1 border-t border-slate-100 px-4 py-3 lg:hidden">
-            {[...principales, ...extra, ['cuenta', usuario ? 'Mi cuenta' : 'Entrar']].map(([id, label]) => (
+            {[...principales, ...extra, ...(usuario?.esAdmin ? [['admin', 'Administración']] : []), ['cuenta', usuario ? 'Mi cuenta' : 'Entrar']].map(([id, label]) => (
               <button
                 key={id}
                 onClick={() => ir(id)}

@@ -116,6 +116,9 @@ function asegurarColumna(tabla, columna, sql) {
 
 asegurarColumna('tiendas', 'codigo_dueno', 'ALTER TABLE tiendas ADD COLUMN codigo_dueno TEXT');
 asegurarColumna('tiendas', 'usuario_id', 'ALTER TABLE tiendas ADD COLUMN usuario_id INTEGER');
+asegurarColumna('tiendas', 'logotipo', 'ALTER TABLE tiendas ADD COLUMN logotipo TEXT');
+asegurarColumna('tiendas', 'info_comercial', 'ALTER TABLE tiendas ADD COLUMN info_comercial TEXT');
+asegurarColumna('usuarios', 'es_admin', 'ALTER TABLE usuarios ADD COLUMN es_admin INTEGER NOT NULL DEFAULT 0');
 asegurarColumna('ordenes', 'usuario_id', 'ALTER TABLE ordenes ADD COLUMN usuario_id INTEGER');
 asegurarColumna('ordenes', 'enlace_id', 'ALTER TABLE ordenes ADD COLUMN enlace_id INTEGER');
 asegurarColumna('enlaces_afiliados', 'usuario_id', 'ALTER TABLE enlaces_afiliados ADD COLUMN usuario_id INTEGER');
@@ -317,6 +320,125 @@ for (const nombre of [
   bloquearSemilla.run(nombre);
 }
 
+db.exec(`
+  CREATE TABLE IF NOT EXISTS planes (
+    codigo TEXT PRIMARY KEY,
+    nombre TEXT NOT NULL,
+    precio_mensual REAL NOT NULL,
+    descripcion TEXT NOT NULL,
+    beneficios TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS suscripciones (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id INTEGER NOT NULL,
+    plan_codigo TEXT NOT NULL,
+    inicio TEXT NOT NULL DEFAULT (datetime('now')),
+    vence TEXT,
+    estado TEXT NOT NULL CHECK (estado IN ('activa', 'pendiente_pago', 'demostracion', 'cancelada', 'vencida')),
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+    FOREIGN KEY (plan_codigo) REFERENCES planes(codigo)
+  );
+
+  CREATE TABLE IF NOT EXISTS suscripcion_historial (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    suscripcion_id INTEGER,
+    usuario_id INTEGER NOT NULL,
+    plan_codigo TEXT NOT NULL,
+    estado TEXT NOT NULL,
+    nota TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (suscripcion_id) REFERENCES suscripciones(id),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+  );
+
+  CREATE TABLE IF NOT EXISTS promociones (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    producto_id INTEGER NOT NULL,
+    usuario_id INTEGER NOT NULL,
+    tipo TEXT NOT NULL CHECK (tipo IN ('inicio', 'marketplace')),
+    inicio TEXT NOT NULL,
+    fin TEXT NOT NULL,
+    estado TEXT NOT NULL CHECK (estado IN ('pendiente_pago', 'activa', 'finalizada', 'cancelada', 'demostracion')),
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (producto_id) REFERENCES productos(id),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+  );
+
+  CREATE TABLE IF NOT EXISTS mensajes_soporte (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL,
+    correo TEXT NOT NULL,
+    asunto TEXT NOT NULL,
+    mensaje TEXT NOT NULL,
+    estado TEXT NOT NULL DEFAULT 'recibido' CHECK (estado IN ('recibido', 'en_atencion', 'cerrado')),
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+`);
+
+const catalogoPlanes = [
+  {
+    codigo: 'gratuito',
+    nombre: 'Plan gratuito',
+    precio: 0,
+    descripcion: 'La vitrina no tiene mensualidad. La plataforma cobra solo cuando vendes.',
+    beneficios: [
+      'Tienda pública con nombre, logotipo y catálogo',
+      'Productos físicos y digitales',
+      'Chat con compradores',
+      'Enlaces de afiliado',
+      'Comisión del 8% por venta',
+    ],
+  },
+  {
+    codigo: 'premium-299',
+    nombre: 'Plan Premium',
+    precio: 299,
+    descripcion: 'Mensualidad de L. 299 para quien ya vende seguido y quiere solicitar campañas.',
+    beneficios: [
+      'Todo el plan gratuito',
+      'Solicitar un producto destacado en el inicio',
+      'Sello de tienda activa cuando el pago quede confirmado',
+      'Resumen mensual de ventas',
+      'Soporte prioritario',
+    ],
+  },
+  {
+    codigo: 'premium-599',
+    nombre: 'Plan Premium',
+    precio: 599,
+    descripcion: 'Mensualidad de L. 599 para un catálogo con varias campañas y el reporte de afiliados.',
+    beneficios: [
+      'Todo el plan de L. 299',
+      'Solicitar varias promociones a la vez',
+      'Panel de afiliados de la tienda',
+      'Acompañamiento de catálogo',
+      'Reporte de comisiones',
+    ],
+  },
+];
+
+const guardarPlan = db.prepare(`
+  INSERT INTO planes (codigo, nombre, precio_mensual, descripcion, beneficios)
+  VALUES (@codigo, @nombre, @precio, @descripcion, @beneficios)
+  ON CONFLICT(codigo) DO UPDATE SET
+    nombre = excluded.nombre,
+    precio_mensual = excluded.precio_mensual,
+    descripcion = excluded.descripcion,
+    beneficios = excluded.beneficios
+`);
+for (const plan of catalogoPlanes) {
+  guardarPlan.run({ ...plan, beneficios: JSON.stringify(plan.beneficios) });
+}
+
+const correosAdmin = String(process.env.EMPRENDEYA_ADMIN_CORREOS || '')
+  .split(',')
+  .map((correo) => correo.trim().toLowerCase())
+  .filter(Boolean);
+const marcarAdmin = db.prepare('UPDATE usuarios SET es_admin = 1 WHERE correo = ? COLLATE NOCASE');
+for (const correo of correosAdmin) marcarAdmin.run(correo);
+
 function mapTienda(row) {
   if (!row) return null;
   return {
@@ -326,6 +448,8 @@ function mapTienda(row) {
     ubicacion: row.ubicacion,
     categoria: row.categoria,
     telefono: row.telefono,
+    logotipo: row.logotipo || null,
+    infoComercial: row.info_comercial || null,
     createdAt: row.created_at,
   };
 }
@@ -355,6 +479,7 @@ function mapProducto(row) {
     calificacionHistorica: row.calificacion_historica ?? null,
     numResenasHistoricas: row.num_resenas_historicas || 0,
     destacado: Boolean(row.destacado),
+    campanaActiva: Boolean(row.campana_activa),
     createdAt: row.created_at,
   };
 }
@@ -376,7 +501,14 @@ const PRODUCTO_SELECT = `
   SELECT
     p.*,
     t.nombre AS tienda_nombre,
-    t.ubicacion AS tienda_ubicacion
+    t.ubicacion AS tienda_ubicacion,
+    (
+      SELECT COUNT(*) FROM promociones pr
+      WHERE pr.producto_id = p.id
+        AND pr.estado = 'activa'
+        AND datetime(pr.inicio) <= datetime('now')
+        AND datetime(pr.fin) > datetime('now')
+    ) AS campana_activa
   FROM productos p
   JOIN tiendas t ON t.id = p.tienda_id
 `;

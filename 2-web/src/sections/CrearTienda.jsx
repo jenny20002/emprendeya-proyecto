@@ -17,6 +17,7 @@ const tiendaInicial = {
   ubicacion: '',
   categoria: '',
   telefono: '',
+  infoComercial: '',
 }
 
 const productoInicial = {
@@ -26,7 +27,6 @@ const productoInicial = {
   tipo: 'fisico',
   categoria: '',
   imagen: '',
-  destacado: false,
 }
 
 export default function CrearTienda({ onNavigate }) {
@@ -35,6 +35,7 @@ export default function CrearTienda({ onNavigate }) {
   const [producto, setProducto] = useState(productoInicial)
   const [tiendaCreada, setTiendaCreada] = useState(null)
   const [archivo, setArchivo] = useState(null)
+  const [logo, setLogo] = useState(null)
   const [publicado, setPublicado] = useState(null)
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -57,7 +58,12 @@ export default function CrearTienda({ onNavigate }) {
       let tiendaId = tiendaCreada?.id
       let tiendaActual = tiendaCreada
       if (!tiendaId) {
-        tiendaActual = await api('/tiendas', { method: 'POST', body: tienda })
+        const cuerpo = { ...tienda }
+        if (logo) {
+          const subida = await subirImagen(logo)
+          cuerpo.logotipo = subida.url
+        }
+        tiendaActual = await api('/tiendas', { method: 'POST', body: cuerpo })
         tiendaId = tiendaActual.id
         setTiendaCreada(tiendaActual)
         guardarMiTienda(tiendaActual)
@@ -81,7 +87,6 @@ export default function CrearTienda({ onNavigate }) {
           tipo: producto.tipo,
           categoria: producto.categoria,
           imagen,
-          destacado: producto.destacado,
         },
       })
       setPublicado(nuevo)
@@ -119,6 +124,12 @@ export default function CrearTienda({ onNavigate }) {
             <input className="field" required placeholder="Categoría" value={tienda.categoria} onChange={(e) => setCampoTienda('categoria', e.target.value)} disabled={Boolean(tiendaCreada)} />
             <input className="field" placeholder="Teléfono +504" value={tienda.telefono} onChange={(e) => setCampoTienda('telefono', e.target.value)} disabled={Boolean(tiendaCreada)} />
           </div>
+          <textarea className="field min-h-20" placeholder="Información comercial: horario, envíos o cómo te pagan" value={tienda.infoComercial} onChange={(e) => setCampoTienda('infoComercial', e.target.value)} disabled={Boolean(tiendaCreada)} />
+          <label className="block text-sm font-bold text-slate-700">
+            Logotipo
+            <input className="field mt-1" type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={Boolean(tiendaCreada)} onChange={(event) => setLogo(event.target.files?.[0] || null)} />
+          </label>
+          {logo && <img src={URL.createObjectURL(logo)} alt="Logotipo" className="h-20 w-20 rounded-2xl object-cover" />}
           {tiendaCreada && <p className="text-sm font-semibold text-emerald-700">Tienda lista: {tiendaCreada.nombre}. Puedes publicar otro producto.</p>}
         </fieldset>
 
@@ -162,10 +173,7 @@ export default function CrearTienda({ onNavigate }) {
               </button>
             ))}
           </div>
-          <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-            <input type="checkbox" checked={producto.destacado} onChange={(e) => setCampoProducto('destacado', e.target.checked)} />
-            Marcar como destacado
-          </label>
+          <p className="text-xs text-slate-500">Una campaña destacada se solicita aparte y queda pendiente hasta que exista un pago. Esta publicación no la enciende.</p>
         </fieldset>
 
         <div className="lg:col-span-2">

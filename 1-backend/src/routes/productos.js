@@ -50,7 +50,6 @@ router.post('/', (req, res) => {
   const tipo = normalizarTipo(req.body?.tipo);
   const categoria = texto(req.body?.categoria);
   const imagen = texto(req.body?.imagen);
-  const destacado = req.body?.destacado ? 1 : 0;
 
   const faltantes = [];
   if (!Number.isInteger(tiendaId) || tiendaId <= 0) faltantes.push('tiendaId');
@@ -92,7 +91,7 @@ router.post('/', (req, res) => {
       imagen,
       0,
       0,
-      destacado
+      0
     );
 
   const producto = db.prepare(`${PRODUCTO_SELECT} WHERE p.id = ?`).get(resultado.lastInsertRowid);
@@ -120,16 +119,15 @@ router.put('/:id', (req, res) => {
   const tipo = normalizarTipo(req.body?.tipo);
   const categoria = texto(req.body?.categoria);
   const imagen = texto(req.body?.imagen) || actual.imagen;
-  const destacado = req.body?.destacado ? 1 : 0;
   if (!nombre || !descripcion || !Number.isFinite(precio) || precio <= 0 || !tipo || !categoria) {
     return res.status(400).json({ error: 'Revisa nombre, descripción, precio, tipo y categoría.' });
   }
 
   db.prepare(
     `UPDATE productos
-     SET nombre = ?, descripcion = ?, precio = ?, tipo = ?, categoria = ?, imagen = ?, destacado = ?
+     SET nombre = ?, descripcion = ?, precio = ?, tipo = ?, categoria = ?, imagen = ?
      WHERE id = ?`
-  ).run(nombre, descripcion, precio, tipo, categoria, imagen, destacado, id);
+  ).run(nombre, descripcion, precio, tipo, categoria, imagen, id);
 
   res.json(mapProducto(db.prepare(`${PRODUCTO_SELECT} WHERE p.id = ?`).get(id)));
 });

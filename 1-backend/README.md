@@ -58,6 +58,18 @@ Si la tienda todavía no tiene dueño vinculado, el comprador puede escribir y e
 
 Crear una tienda, editar una tienda ya vinculada, subir una imagen y escribir en el chat como emprendedor exigen sesión. El marketplace, el directorio, el chat de lectura y la compra siguen abiertos para quien no tiene cuenta. Una tienda de ejemplo (`SEMILLA`) no se vincula. Una tienda anterior se une a la cuenta solo con `POST /api/tiendas/:id/vincular` y el código de acceso que se entregó al crearla. Si ya pertenece a otra cuenta, la operación se rechaza.
 
+## Planes, campañas y administración
+
+Los tres planes viven en `planes`: gratuito (L. 0), Premium de L. 299 y Premium de L. 599, cada uno con sus beneficios. `POST /api/planes` con la sesión guarda la suscripción y una fila en el historial. El plan gratuito queda `activa`. Un plan de pago queda `pendiente_pago` y no enciende beneficios. Con `demostracion: true` la fila queda marcada como demostración y tampoco se cobra ni se activa. No hay una ruta para marcarla pagada.
+
+`POST /api/promociones` guarda producto, emprendedor, tipo (`inicio` o `marketplace`), inicio, fin y estado. Sin pago queda `pendiente_pago`. `GET /api/promociones/activas` solo devuelve campañas `activa` dentro de esas fechas. El catálogo de ejemplo no entra ahí. La administración puede cancelar o finalizar una solicitud, no activarla.
+
+`POST /api/soporte` guarda nombre, correo, asunto, mensaje, fecha y estado `recibido`. La página confirma el envío cuando esa respuesta llega.
+
+`/api/admin/*` exige una cuenta con `es_admin`. No hay una contraseña de administrador en el código. Para dar el permiso a una cuenta que ya existe: `EMPRENDEYA_ADMIN_CORREOS=correo@dominio` al arrancar, o `npm run admin -- correo@dominio` contra la base. Otra cuenta recibe 403.
+
+La tienda guarda logotipo e información comercial junto con nombre, descripción, ubicación, categoría y teléfono. El logotipo subido queda en `UPLOADS_DIR`.
+
 ## Comisiones
 
 | Concepto | Porcentaje |

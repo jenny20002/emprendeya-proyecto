@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { api } from '../api'
 
 const preguntas = [
   ['¿Cuánto cobra EmprendeYa por vender?', 'El 8% del total de cada orden. Si la compra llega por un afiliado, esa persona gana además el 2% del producto que recomendó.'],
@@ -15,21 +16,26 @@ export default function Contacto() {
   const [abierta, setAbierta] = useState(0)
   const [enviado, setEnviado] = useState(null)
   const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
 
   function actualizar(campo, valor) {
     setForm((prev) => ({ ...prev, [campo]: valor }))
   }
 
-  function enviar(event) {
+  async function enviar(event) {
     event.preventDefault()
-    if (!form.nombre.trim() || !form.correo.includes('@') || !form.mensaje.trim()) {
-      setError('Completa nombre, un correo válido y el mensaje.')
-      setEnviado(null)
-      return
-    }
+    setEnviado(null)
     setError('')
-    setEnviado({ ...form })
-    setForm(inicial)
+    setEnviando(true)
+    try {
+      const guardado = await api('/soporte', { method: 'POST', body: form })
+      setEnviado(guardado)
+      setForm(inicial)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setEnviando(false)
+    }
   }
 
   return (
@@ -51,10 +57,10 @@ export default function Contacto() {
           {error && <p className="text-sm text-red-600">{error}</p>}
           {enviado && (
             <p className="rounded-2xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-              Recibimos tu mensaje, {enviado.nombre}. Te escribimos a {enviado.correo}.
+              Guardamos tu mensaje #{enviado.id}, {enviado.nombre}. El estado es {enviado.estado}.
             </p>
           )}
-          <button className="btn btn-coral">Enviar mensaje</button>
+          <button className="btn btn-coral" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar mensaje'}</button>
         </form>
 
         <div>

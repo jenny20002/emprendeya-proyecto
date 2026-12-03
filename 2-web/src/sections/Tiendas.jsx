@@ -1,6 +1,7 @@
 import { MapPin, Phone } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { urlImagen } from '../format'
 
 export default function Tiendas({ onNavigate, onChat }) {
   const [tiendas, setTiendas] = useState([])
@@ -23,9 +24,17 @@ export default function Tiendas({ onNavigate, onChat }) {
       <div className="mt-8 grid gap-5 md:grid-cols-2">
         {tiendas.map((tienda) => (
           <article key={tienda.id} className="card p-6">
+            {tienda.logotipo ? (
+              <img src={urlImagen(tienda.logotipo)} alt="" className="mb-4 h-16 w-16 rounded-2xl object-cover" />
+            ) : (
+              <span className="mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-[#1E3A8A] font-display text-2xl text-white">
+                {tienda.nombre.slice(0, 1)}
+              </span>
+            )}
             <p className="text-xs font-bold uppercase tracking-wide text-[#F97316]">{tienda.categoria}</p>
             <h2 className="mt-1 font-display text-3xl text-[#1E3A8A]">{tienda.nombre}</h2>
             <p className="mt-3 text-slate-600">{tienda.descripcion}</p>
+            {tienda.infoComercial && <p className="mt-3 text-sm text-slate-600">{tienda.infoComercial}</p>}
             <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-700">
               <MapPin size={16} className="text-[#F97316]" /> {tienda.ubicacion}
             </p>

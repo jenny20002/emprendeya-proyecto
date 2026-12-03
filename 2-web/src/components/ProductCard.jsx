@@ -19,9 +19,9 @@ export default function ProductCard({ producto, abierto = false, onAdd, onChat, 
           <span className="rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#1E3A8A]">
             {tipoLabel(producto.tipo)}
           </span>
-          {producto.destacado && (
+          {producto.campanaActiva && (
             <span className="rounded-full bg-[#F97316] px-2.5 py-1 text-xs font-bold text-white">
-              Destacado
+              Campaña activa
             </span>
           )}
         </div>

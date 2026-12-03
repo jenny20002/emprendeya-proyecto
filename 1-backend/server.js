@@ -9,6 +9,10 @@ const ordenes = require('./src/routes/ordenes');
 const imagenes = require('./src/routes/imagenes');
 const { router: afiliados, resolverEnlace } = require('./src/routes/afiliados');
 const cuenta = require('./src/routes/cuenta');
+const planes = require('./src/routes/planes');
+const promociones = require('./src/routes/promociones');
+const soporte = require('./src/routes/soporte');
+const admin = require('./src/routes/admin');
 const { uploadsDir } = require('./src/paths');
 const { leerSesion } = require('./src/auth');
 
@@ -48,6 +52,12 @@ app.get('/api', (_req, res) => {
     sesion: 'GET|POST|DELETE /api/sesion',
     perfil: 'PUT /api/usuarios/yo',
     misTiendas: 'GET /api/tiendas/mias',
+    planes: 'GET /api/planes',
+    contratarPlan: 'POST /api/planes',
+    miPlan: 'GET /api/planes/mia',
+    campanas: 'GET /api/promociones/activas',
+    soporte: 'POST /api/soporte',
+    admin: 'GET /api/admin/reportes',
   });
 });
 
@@ -59,6 +69,10 @@ app.use('/api/afiliados', afiliados);
 app.use('/api/chat', chat);
 app.use('/api/ordenes', ordenes);
 app.use('/api/imagenes', imagenes);
+app.use('/api/planes', planes);
+app.use('/api/promociones', promociones);
+app.use('/api/soporte', soporte);
+app.use('/api/admin', admin);
 app.get('/r/:codigo', resolverEnlace);
 app.use('/uploads', express.static(uploadsDir));
 

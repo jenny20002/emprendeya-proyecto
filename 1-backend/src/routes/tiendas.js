@@ -10,6 +10,20 @@ function codigoNuevo() {
   return `TD${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 }
 
+function imagenPublica(valor) {
+  const limpio = texto(valor);
+  if (!limpio) return null;
+  if (limpio.startsWith('/uploads/') && !limpio.includes('..')) return limpio;
+  if (/^https:\/\//i.test(limpio)) return limpio;
+  return undefined;
+}
+
+function infoComercialDe(valor) {
+  const limpio = texto(valor);
+  if (!limpio) return null;
+  return limpio.slice(0, 800);
+}
+
 function conAcceso(tienda) {
   return { ...mapTienda(tienda), codigoDueno: tienda.codigo_dueno };
 }
@@ -83,6 +97,11 @@ router.post('/', exigirSesion, (req, res) => {
   const ubicacion = texto(req.body?.ubicacion);
   const categoria = texto(req.body?.categoria);
   const telefono = texto(req.body?.telefono) || null;
+  const logotipo = imagenPublica(req.body?.logotipo);
+  const infoComercial = infoComercialDe(req.body?.infoComercial);
+  if (logotipo === undefined) {
+    return res.status(400).json({ error: 'El logotipo debe subirse a la plataforma o ser una dirección https.' });
+  }
 
   const faltantes = [];
   if (!nombre) faltantes.push('nombre');
@@ -99,10 +118,10 @@ router.post('/', exigirSesion, (req, res) => {
   const codigo = codigoNuevo();
   const resultado = db
     .prepare(
-      `INSERT INTO tiendas (nombre, descripcion, ubicacion, categoria, telefono, codigo_dueno, usuario_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO tiendas (nombre, descripcion, ubicacion, categoria, telefono, logotipo, info_comercial, codigo_dueno, usuario_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    .run(nombre, descripcion, ubicacion, categoria, telefono, codigo, req.usuario.id);
+    .run(nombre, descripcion, ubicacion, categoria, telefono, logotipo, infoComercial, codigo, req.usuario.id);
 
   const tienda = buscarDueno(resultado.lastInsertRowid);
   res.status(201).json(conAcceso(tienda));
@@ -121,15 +140,20 @@ router.put('/:id', (req, res) => {
   const ubicacion = texto(req.body?.ubicacion);
   const categoria = texto(req.body?.categoria);
   const telefono = texto(req.body?.telefono) || null;
+  const logotipo = req.body?.logotipo === undefined ? tienda.logotipo : imagenPublica(req.body.logotipo);
+  const infoComercial = req.body?.infoComercial === undefined ? tienda.info_comercial : infoComercialDe(req.body.infoComercial);
+  if (logotipo === undefined) {
+    return res.status(400).json({ error: 'El logotipo debe subirse a la plataforma o ser una dirección https.' });
+  }
   if (!nombre || !descripcion || !ubicacion || !categoria) {
     return res.status(400).json({ error: 'Completa nombre, descripción, ubicación y categoría.' });
   }
 
   db.prepare(
     `UPDATE tiendas
-     SET nombre = ?, descripcion = ?, ubicacion = ?, categoria = ?, telefono = ?
+     SET nombre = ?, descripcion = ?, ubicacion = ?, categoria = ?, telefono = ?, logotipo = ?, info_comercial = ?
      WHERE id = ?`
-  ).run(nombre, descripcion, ubicacion, categoria, telefono, id);
+  ).run(nombre, descripcion, ubicacion, categoria, telefono, logotipo, infoComercial, id);
 
   const actualizada = buscarDueno(id);
   res.json({ ...conAcceso(actualizada), vinculada: Boolean(actualizada.usuario_id) });

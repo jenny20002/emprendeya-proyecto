@@ -6,6 +6,7 @@ import Footer from './components/Footer'
 import Navbar from './components/Navbar'
 import { AuthProvider } from './context/AuthContext'
 import { CartProvider, useCart } from './context/CartContext'
+import Admin from './sections/Admin'
 import Afiliados from './sections/Afiliados'
 import Contacto from './sections/Contacto'
 import Cuenta from './sections/Cuenta'
@@ -32,6 +33,7 @@ const vistas = {
   cuenta: Cuenta,
   mensajes: Mensajes,
   pedidos: Pedidos,
+  admin: Admin,
 }
 
 function Shell() {

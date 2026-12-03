@@ -32,6 +32,7 @@ function mapUsuario(row) {
     correo: row.correo,
     telefono: row.telefono,
     foto: row.foto,
+    esAdmin: Boolean(row.es_admin),
     createdAt: row.created_at,
   };
 }
@@ -102,6 +103,16 @@ function exigirSesion(req, res, next) {
   next();
 }
 
+function exigirAdmin(req, res, next) {
+  if (!req.usuario) {
+    return res.status(401).json({ error: 'Inicia sesión para continuar.' });
+  }
+  if (!req.usuario.esAdmin) {
+    return res.status(403).json({ error: 'Esta área es solo para administración.' });
+  }
+  next();
+}
+
 function autorizarTienda(tienda, req) {
   if (!tienda || !tienda.codigo_dueno || tienda.codigo_dueno === 'SEMILLA') return false;
   const codigo = texto(req.body?.codigoDueno);
@@ -125,5 +136,6 @@ module.exports = {
   cerrarSesion,
   leerSesion,
   exigirSesion,
+  exigirAdmin,
   autorizarTienda,
 };

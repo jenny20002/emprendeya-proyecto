@@ -24,16 +24,20 @@ const pilares = [
 
 export default function Home({ onNavigate, onAdd, onChat, onAffiliate }) {
   const [productos, setProductos] = useState([])
+  const [campanas, setCampanas] = useState([])
   const [error, setError] = useState('')
 
   useEffect(() => {
     api('/productos')
       .then(setProductos)
       .catch((err) => setError(err.message))
+    api('/promociones/activas')
+      .then(setCampanas)
+      .catch((err) => setError(err.message))
   }, [])
 
-  const destacados = productos.filter((producto) => producto.destacado).slice(0, 4)
-  const portada = destacados[0]
+  const muestra = productos.slice(0, 4)
+  const portada = muestra[0]
 
   return (
     <div>
@@ -93,16 +97,41 @@ export default function Home({ onNavigate, onAdd, onChat, onAffiliate }) {
       </section>
 
       <section className="mx-auto mt-14 max-w-6xl px-4">
+        <div className="mb-6">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#F97316]">Publicidad</p>
+          <h2 className="font-display text-3xl text-[#1E3A8A]">Campañas activas</h2>
+          <p className="mt-2 max-w-2xl text-sm text-slate-600">
+            Aquí solo aparecen promociones con el pago confirmado. El catálogo de ejemplo no se muestra como una campaña.
+          </p>
+        </div>
+        {campanas.length === 0 && (
+          <p className="rounded-3xl bg-white p-6 text-sm text-slate-600">No hay campañas pagadas activas.</p>
+        )}
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+          {campanas.map(({ promocion, producto }) => (
+            <ProductCard
+              key={promocion.id}
+              producto={producto}
+              onAdd={onAdd}
+              onChat={onChat}
+              onAffiliate={onAffiliate}
+              onNavigate={onNavigate}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto mt-14 max-w-6xl px-4">
         <div className="mb-6 flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#F97316]">Selección</p>
-            <h2 className="font-display text-3xl text-[#1E3A8A]">Productos destacados</h2>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#F97316]">Catálogo</p>
+            <h2 className="font-display text-3xl text-[#1E3A8A]">Productos publicados</h2>
           </div>
           <button className="btn btn-ghost" onClick={() => onNavigate('marketplace')}>Ver todos</button>
         </div>
         {error && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-          {destacados.map((producto) => (
+          {muestra.map((producto) => (
             <ProductCard
               key={producto.id}
               producto={producto}

@@ -12,7 +12,6 @@ function EditorProducto({ producto, codigoDueno, onGuardado }) {
     tipo: producto.tipo,
     categoria: producto.categoria,
     imagen: producto.imagen,
-    destacado: producto.destacado,
   })
   const [archivo, setArchivo] = useState(null)
   const [error, setError] = useState('')
@@ -67,14 +66,51 @@ function EditorProducto({ producto, codigoDueno, onGuardado }) {
         </select>
         <input className="field" value={form.categoria} onChange={(e) => campo('categoria', e.target.value)} required />
       </div>
-      <label className="mt-2 flex items-center gap-2 text-sm font-semibold">
-        <input type="checkbox" checked={form.destacado} onChange={(e) => campo('destacado', e.target.checked)} />
-        Destacado
-      </label>
+      <SolicitarCampana productoId={producto.id} />
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
       {ok && <p className="mt-2 text-sm text-emerald-700">{ok}</p>}
       <button className="btn btn-brand mt-3" disabled={enviando}>{enviando ? 'Guardando…' : 'Guardar producto'}</button>
     </form>
+  )
+}
+
+function SolicitarCampana({ productoId }) {
+  const [aviso, setAviso] = useState('')
+  const [errorLocal, setErrorLocal] = useState('')
+  const [enviandoLocal, setEnviandoLocal] = useState(false)
+
+  async function solicitar(demostracion) {
+    setEnviandoLocal(true)
+    setAviso('')
+    setErrorLocal('')
+    try {
+      const creada = await api('/promociones', {
+        method: 'POST',
+        body: { productoId, tipo: 'inicio', dias: 30, demostracion },
+      })
+      setAviso(creada.esDemostracion
+        ? `Demostración #${creada.id}. No es una campaña pagada ni se muestra en el inicio.`
+        : `Solicitud #${creada.id} pendiente de pago. No aparece como campaña activa.`)
+    } catch (err) {
+      setErrorLocal(err.message)
+    } finally {
+      setEnviandoLocal(false)
+    }
+  }
+
+  return (
+    <div className="mt-3">
+      <div className="flex flex-wrap gap-2">
+        <button className="btn btn-ghost" type="button" disabled={enviandoLocal} onClick={() => solicitar(false)}>
+          Solicitar destacado
+        </button>
+        <button className="btn btn-ghost" type="button" disabled={enviandoLocal} onClick={() => solicitar(true)}>
+          Guardar demostración
+        </button>
+      </div>
+      {errorLocal && <p className="mt-2 text-sm text-red-600">{errorLocal}</p>}
+      {aviso && <p className="mt-2 text-sm text-slate-600">{aviso}</p>}
+    </div>
   )
 }
 
@@ -84,6 +120,7 @@ function PanelTienda({ acceso, onNombre }) {
   const [error, setError] = useState('')
   const [ok, setOk] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [logo, setLogo] = useState(null)
 
   async function cargar() {
     const [listaTiendas, listaProductos] = await Promise.all([
@@ -110,10 +147,16 @@ function PanelTienda({ acceso, onNombre }) {
     setError('')
     setOk('')
     try {
+      let logotipo = tienda.logotipo
+      if (logo) {
+        const subida = await subirImagen(logo)
+        logotipo = subida.url
+      }
       const actualizada = await api(`/tiendas/${acceso.id}`, {
         method: 'PUT',
-        body: { ...tienda, codigoDueno: acceso.codigoDueno },
+        body: { ...tienda, logotipo, codigoDueno: acceso.codigoDueno },
       })
+      setLogo(null)
       setTienda(actualizada)
       onNombre(actualizada)
       setOk('Tienda actualizada.')
@@ -139,6 +182,14 @@ function PanelTienda({ acceso, onNombre }) {
           <input className="field" value={tienda.categoria} onChange={(e) => campo('categoria', e.target.value)} required />
         </div>
         <input className="field" value={tienda.telefono || ''} onChange={(e) => campo('telefono', e.target.value)} placeholder="Teléfono" />
+        <textarea className="field min-h-20" value={tienda.infoComercial || ''} onChange={(e) => campo('infoComercial', e.target.value)} placeholder="Información comercial" />
+        <label className="block text-sm font-bold text-slate-700">
+          Logotipo
+          <input className="field mt-1" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setLogo(event.target.files?.[0] || null)} />
+        </label>
+        {(logo || tienda.logotipo) && (
+          <img src={logo ? URL.createObjectURL(logo) : urlImagen(tienda.logotipo)} alt="" className="h-20 w-20 rounded-2xl object-cover" />
+        )}
         <button className="btn btn-coral" disabled={enviando}>{enviando ? 'Guardando…' : 'Guardar tienda'}</button>
       </form>
       {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
