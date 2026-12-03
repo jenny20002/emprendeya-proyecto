@@ -1,6 +1,6 @@
 # EmprendeYa API
 
-API REST del marketplace hondureño **EmprendeYa**. Sirve a la web (`2-web`) y a la app Android (`3-android`). Los precios están en lempiras (HNL).
+API REST del marketplace hondureño **EmprendeYa**. Sirve a la web (`2-web`). Los precios están en lempiras (HNL). Este repositorio no incluye una aplicación Android.
 
 Al arrancar por primera vez, si no hay tiendas, la base SQLite se llena sola con emprendedores, productos físicos y digitales, y mensajes de chat de ejemplo.
 
@@ -16,10 +16,9 @@ npm install
 npm start
 ```
 
-El servidor escucha en el puerto **3000** y en todas las interfaces (`0.0.0.0`), con CORS abierto, para que un emulador Android y el front web puedan consumirla.
+El servidor escucha en el puerto **3000** y en todas las interfaces (`0.0.0.0`), con CORS abierto, para que el front web pueda consumirla.
 
 - Local: `http://localhost:3000`
-- Emulador Android (AVD): `http://10.0.2.2:3000`
 - Otro puerto: `PORT=3001 npm start`
 
 Sin variables de entorno, la base queda en `1-backend/data/emprendeya.sqlite` y las fotos subidas en `1-backend/uploads/`. Esos directorios están en `.gitignore`. En el disco efímero de Render se pierden al reiniciar o volver a desplegar.

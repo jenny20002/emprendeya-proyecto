@@ -106,3 +106,20 @@ textarea {
   border-color: #1e3a8a;
   box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.12);
 }
+
+html,
+body,
+#root {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+img {
+  max-width: 100%;
+}
+
+.btn {
+  max-width: 100%;
+  text-align: center;
+  white-space: normal;
+}

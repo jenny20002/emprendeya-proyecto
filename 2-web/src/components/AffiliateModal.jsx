@@ -48,7 +48,7 @@ export default function AffiliateModal({ producto, onClose, onNavigate }) {
   return (
     <div className="fixed inset-0 z-50 grid place-items-center p-4">
       <button className="absolute inset-0 bg-[#0F172A]/45" aria-label="Cerrar" onClick={onClose} />
-      <section className="card relative w-full max-w-md p-5" role="dialog" aria-modal="true">
+      <section className="card relative max-h-[90vh] w-full max-w-md overflow-y-auto p-5" role="dialog" aria-modal="true">
         <button className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-slate-100" onClick={onClose} aria-label="Cerrar">
           <X size={18} />
         </button>

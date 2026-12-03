@@ -33,6 +33,8 @@ export default function Navbar({ seccion, onNavigate }) {
   }, [seccion])
 
   function ir(id) {
+    setMenu(false)
+    setMas(false)
     onNavigate(id)
   }
 
@@ -46,13 +48,13 @@ export default function Navbar({ seccion, onNavigate }) {
       </div>
       <div className="border-b border-white/70 bg-white/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <button className="flex items-center gap-2 text-left" onClick={() => ir('inicio')}>
+          <button className="flex min-w-0 items-center gap-2 text-left" onClick={() => ir('inicio')}>
             <span className="grid h-10 w-10 place-items-center rounded-2xl bg-[#1E3A8A] font-display text-lg text-[#F97316]">
               Ey
             </span>
             <span>
-              <span className="block font-display text-xl leading-none text-[#1E3A8A]">EmprendeYa</span>
-              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              <span className="block font-display text-lg leading-none text-[#1E3A8A] sm:text-xl">EmprendeYa</span>
+              <span className="hidden text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500 sm:block">
                 Marketplace HN
               </span>
             </span>

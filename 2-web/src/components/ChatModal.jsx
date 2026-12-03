@@ -130,13 +130,13 @@ export default function ChatModal({ producto, tienda, conversacionId, onClose, o
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center p-4">
+    <div className="fixed inset-0 z-50 grid place-items-end p-0 sm:place-items-center sm:p-4">
       <button className="absolute inset-0 bg-[#0F172A]/45" aria-label="Cerrar chat" onClick={onClose} />
-      <section className="card relative flex max-h-[85vh] w-full max-w-lg flex-col" role="dialog" aria-modal="true" aria-labelledby="chat-titulo">
-        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
-          <div>
+      <section className="relative flex h-[100dvh] max-h-[100dvh] w-full flex-col bg-white sm:card sm:h-auto sm:max-h-[85vh] sm:max-w-lg" role="dialog" aria-modal="true" aria-labelledby="chat-titulo">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
+          <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#F97316]">Chat directo</p>
-            <h2 id="chat-titulo" className="font-display text-2xl text-[#1E3A8A]">{titulo}</h2>
+            <h2 id="chat-titulo" className="font-display text-2xl break-words text-[#1E3A8A]">{titulo}</h2>
             <p className="text-sm text-slate-500">{subtitulo}</p>
           </div>
           <button className="grid h-10 w-10 place-items-center rounded-full bg-slate-100" onClick={onClose} aria-label="Cerrar">
@@ -191,8 +191,8 @@ export default function ChatModal({ producto, tienda, conversacionId, onClose, o
               Inicia sesión para escribir con tu cuenta
             </button>
           )}
-          <div className="flex gap-2">
-            <input className="field" value={mensaje} onChange={(e) => setMensaje(e.target.value)} placeholder="Escribe tu mensaje" disabled={!usuario || papel === 'emprendedor' && !conversacion} />
+          <div className="flex min-w-0 gap-2">
+            <input className="field min-w-0" value={mensaje} onChange={(e) => setMensaje(e.target.value)} placeholder="Escribe tu mensaje" disabled={!usuario || papel === 'emprendedor' && !conversacion} />
             <button className="btn btn-brand px-4" disabled={enviando || !usuario} aria-label="Enviar mensaje">
               <Send size={16} />
             </button>
@@ -206,7 +206,7 @@ export default function ChatModal({ producto, tienda, conversacionId, onClose, o
 
 function Burbuja({ item }) {
   return (
-    <div className={`max-w-[85%] rounded-3xl px-4 py-3 text-sm ${item.rol === 'comprador' ? 'ml-auto bg-[#F97316] text-white' : 'bg-[#1E3A8A] text-white'}`}>
+    <div className={`max-w-[85%] rounded-3xl px-4 py-3 text-sm break-words ${item.rol === 'comprador' ? 'ml-auto bg-[#F97316] text-white' : 'bg-[#1E3A8A] text-white'}`}>
       <p className="text-[11px] font-bold uppercase tracking-wide opacity-80">
         {item.remitente} · {item.rol}
       </p>

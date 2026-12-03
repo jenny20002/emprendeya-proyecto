@@ -57,9 +57,9 @@ export default function Home({ onNavigate, onAdd, onChat, onAffiliate }) {
         </div>
         <div className="relative">
           {portada ? (
-            <img src={urlImagen(portada.imagen)} alt={portada.nombre} className="h-[420px] w-full rounded-[2rem] object-cover shadow-[0_24px_60px_-28px_rgba(30,58,138,0.7)]" />
+            <img src={urlImagen(portada.imagen)} alt={portada.nombre} className="h-72 w-full rounded-[2rem] object-cover shadow-[0_24px_60px_-28px_rgba(30,58,138,0.7)] sm:h-[420px]" />
           ) : (
-            <div className="h-[420px] rounded-[2rem] bg-[#1E3A8A]" />
+            <div className="h-72 rounded-[2rem] bg-[#1E3A8A] sm:h-[420px]" />
           )}
           <div className="card absolute -bottom-6 left-4 right-4 p-4 sm:left-auto sm:right-6 sm:w-72">
             <p className="text-xs font-bold uppercase tracking-wide text-[#F97316]">En la vitrina</p>

@@ -3,7 +3,7 @@ import { api } from '../api'
 
 const preguntas = [
   ['¿Cuánto cobra EmprendeYa por vender?', 'El 8% del total de cada orden. Si la compra llega por un afiliado, esa persona gana además el 2% del producto que recomendó.'],
-  ['¿La tienda tiene costo de apertura?', 'No. El plan gratuito no cobra mensualidad. Los planes Emprendedor (L. 299) y Pro (L. 599) son opcionales.'],
+  ['¿La tienda tiene costo de apertura?', 'No. El plan gratuito no cobra mensualidad. Los planes Premium de L. 299 y L. 599 quedan pendientes hasta que exista un pago real.'],
   ['¿Puedo vender un curso o un archivo?', 'Sí. El marketplace separa productos físicos y digitales, y el chat sirve para ambos.'],
   ['¿El pago con tarjeta ya está activo?', 'El pedido queda pendiente de pago. No hay una pasarela configurada, así que no se marca como pagado. La pasarela entra en la hoja de ruta del primer año.'],
   ['¿Desde dónde atienden?', 'El lanzamiento mira a Tegucigalpa y San Pedro Sula, con expansión al resto del país entre el mes 3 y el mes 12.'],

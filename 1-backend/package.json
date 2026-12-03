@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test --test-concurrency=1 test/etapa6.test.js test/etapa7.test.js",
+    "test": "node --test --test-concurrency=1 test/etapa6.test.js test/etapa7.test.js test/etapa8.test.js",
     "admin": "node src/otorgarAdmin.js",
     "migrar": "node src/migrateStorage.js"
   },

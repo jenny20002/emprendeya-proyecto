@@ -12,7 +12,7 @@ const hitos = [
   {
     cuando: 'Meses 4 a 12',
     titulo: 'Cobertura y planes',
-    texto: 'Buscamos presencia nacional, activamos los planes Emprendedor y Pro, y medimos ventas, reseñas y comisiones de cada tienda.',
+    texto: 'Buscamos presencia nacional, dejamos listos los planes Premium de L. 299 y L. 599, y medimos ventas, reseñas y comisiones de cada tienda.',
   },
 ]
 
