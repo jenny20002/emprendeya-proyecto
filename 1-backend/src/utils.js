@@ -1,5 +1,6 @@
 const COMISION_AFILIADO = 0.02;
 const COMISION_PLATAFORMA = 0.08;
+const ESTADOS_COMPRA_CONFIRMADA = ['pagado', 'confirmado', 'preparando', 'enviado', 'entregado'];
 
 function redondear(valor) {
   return Math.round((Number(valor) + Number.EPSILON) * 100) / 100;
@@ -21,10 +22,16 @@ function normalizarTipo(tipo) {
   return undefined;
 }
 
+function compraConfirmada(estado) {
+  return ESTADOS_COMPRA_CONFIRMADA.includes(estado);
+}
+
 module.exports = {
   COMISION_AFILIADO,
   COMISION_PLATAFORMA,
+  ESTADOS_COMPRA_CONFIRMADA,
   redondear,
   texto,
   normalizarTipo,
+  compraConfirmada,
 };

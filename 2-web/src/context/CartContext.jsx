@@ -1,14 +1,43 @@
 import { createContext, useContext, useMemo, useState } from 'react'
 
 const CartContext = createContext(null)
+const CLAVE_REF = 'emprendeya-ref'
 
-const codigoInicial = new URLSearchParams(window.location.search).get('ref') || ''
+function leerGuardado() {
+  try {
+    return sessionStorage.getItem(CLAVE_REF) || ''
+  } catch {
+    return ''
+  }
+}
+
+function guardarReferencia(valor) {
+  try {
+    if (valor) sessionStorage.setItem(CLAVE_REF, valor)
+    else sessionStorage.removeItem(CLAVE_REF)
+  } catch {
+    /* el navegador puede bloquear sessionStorage */
+  }
+}
+
+function tomarReferencia() {
+  const guardado = leerGuardado()
+  if (guardado) return guardado
+  const desdeUrl = new URLSearchParams(window.location.search).get('ref') || ''
+  if (desdeUrl) guardarReferencia(desdeUrl)
+  return desdeUrl
+}
 
 export function CartProvider({ children }) {
   const [items, setItems] = useState([])
   const [open, setOpen] = useState(false)
-  const [codigoAfiliado, setCodigoAfiliado] = useState(codigoInicial)
+  const [codigoAfiliado, setCodigoEstado] = useState(tomarReferencia)
   const [comprador, setComprador] = useState('')
+
+  function setCodigoAfiliado(valor) {
+    setCodigoEstado(valor)
+    guardarReferencia(valor)
+  }
 
   function add(producto) {
     setItems((prev) => {

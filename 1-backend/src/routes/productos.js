@@ -1,7 +1,7 @@
 const express = require('express');
-const { db, mapProducto, PRODUCTO_SELECT } = require('../db');
-const { texto, normalizarTipo } = require('../utils');
-const { autorizarTienda } = require('../auth');
+const { db, mapProducto, PRODUCTO_SELECT, recalcularProducto } = require('../db');
+const { ESTADOS_COMPRA_CONFIRMADA, texto, normalizarTipo } = require('../utils');
+const { autorizarTienda, exigirSesion } = require('../auth');
 
 const router = express.Router();
 
@@ -50,8 +50,6 @@ router.post('/', (req, res) => {
   const tipo = normalizarTipo(req.body?.tipo);
   const categoria = texto(req.body?.categoria);
   const imagen = texto(req.body?.imagen);
-  const calificacion = req.body?.calificacion === undefined ? 0 : Number(req.body.calificacion);
-  const numResenas = req.body?.numResenas === undefined ? 0 : Number(req.body.numResenas);
   const destacado = req.body?.destacado ? 1 : 0;
 
   const faltantes = [];
@@ -67,13 +65,6 @@ router.post('/', (req, res) => {
       error: 'No se pudo publicar el producto. Revisá tiendaId, nombre, descripcion, precio, tipo (fisico o digital), categoria e imagen.',
       campos: faltantes,
     });
-  }
-
-  if (!Number.isFinite(calificacion) || calificacion < 0 || calificacion > 5) {
-    return res.status(400).json({ error: 'La calificación debe estar entre 0 y 5.' });
-  }
-  if (!Number.isInteger(numResenas) || numResenas < 0) {
-    return res.status(400).json({ error: 'numResenas debe ser un entero mayor o igual a 0.' });
   }
 
   const tienda = db.prepare('SELECT * FROM tiendas WHERE id = ?').get(tiendaId);
@@ -99,8 +90,8 @@ router.post('/', (req, res) => {
       tipo,
       categoria,
       imagen,
-      calificacion,
-      numResenas,
+      0,
+      0,
       destacado
     );
 
@@ -142,5 +133,138 @@ router.put('/:id', (req, res) => {
 
   res.json(mapProducto(db.prepare(`${PRODUCTO_SELECT} WHERE p.id = ?`).get(id)));
 });
+
+const ESTADOS_SQL = ESTADOS_COMPRA_CONFIRMADA.map(() => '?').join(', ');
+
+function compraParaResena(productoId, usuarioId) {
+  if (!usuarioId) return null;
+  return db
+    .prepare(
+      `SELECT o.id
+       FROM ordenes o
+       JOIN orden_items i ON i.orden_id = o.id
+       WHERE o.usuario_id = ?
+         AND i.producto_id = ?
+         AND o.estado IN (${ESTADOS_SQL})
+         AND NOT EXISTS (
+           SELECT 1 FROM resenas r WHERE r.orden_id = o.id AND r.producto_id = i.producto_id
+         )
+       ORDER BY o.id DESC
+       LIMIT 1`
+    )
+    .get(usuarioId, productoId, ...ESTADOS_COMPRA_CONFIRMADA);
+}
+
+function responderResena(req, res) {
+  const resena = db
+    .prepare('SELECT * FROM resenas WHERE id = ? AND producto_id = ?')
+    .get(req.params.resenaId, req.params.id);
+  if (!resena) return res.status(404).json({ error: 'No encontramos esa reseña.' });
+  if (Number(resena.usuario_id) !== Number(req.usuario.id)) {
+    return res.status(403).json({ error: 'No puedes modificar la valoración de otra persona.' });
+  }
+  return res.status(403).json({ error: 'Una reseña publicada no se modifica.' });
+}
+
+router.get('/:id/resenas', (req, res) => {
+  const producto = db
+    .prepare(
+      `SELECT id, calificacion, num_resenas, calificacion_historica, num_resenas_historicas
+       FROM productos WHERE id = ?`
+    )
+    .get(req.params.id);
+  if (!producto) return res.status(404).json({ error: 'El producto no existe.' });
+  const filas = db
+    .prepare(
+      `SELECT r.id, r.calificacion, r.comentario, r.created_at, u.nombre
+       FROM resenas r
+       JOIN usuarios u ON u.id = r.usuario_id
+       WHERE r.producto_id = ?
+       ORDER BY r.id DESC`
+    )
+    .all(producto.id);
+  const pendiente = compraParaResena(producto.id, req.usuario?.id);
+  res.json({
+    promedio: producto.num_resenas > 0 ? producto.calificacion : 0,
+    numResenas: producto.num_resenas,
+    resenasVerificadas: producto.num_resenas,
+    calificacionHistorica: producto.calificacion_historica ?? null,
+    numResenasHistoricas: producto.num_resenas_historicas || 0,
+    puedeResenar: Boolean(pendiente),
+    ordenId: pendiente ? pendiente.id : null,
+    resenas: filas.map((fila) => ({
+      id: fila.id,
+      autor: fila.nombre,
+      calificacion: fila.calificacion,
+      comentario: fila.comentario,
+      createdAt: fila.created_at,
+    })),
+  });
+});
+
+router.post('/:id/resenas', exigirSesion, (req, res) => {
+  const producto = db.prepare('SELECT * FROM productos WHERE id = ?').get(req.params.id);
+  if (!producto) return res.status(404).json({ error: 'El producto no existe.' });
+  const calificacion = Number(req.body?.calificacion);
+  const comentario = texto(req.body?.comentario);
+  if (!Number.isInteger(calificacion) || calificacion < 1 || calificacion > 5) {
+    return res.status(400).json({ error: 'La calificación va de 1 a 5.' });
+  }
+  if (!comentario) return res.status(400).json({ error: 'Escribe un comentario sobre el producto.' });
+
+  const ordenId = Number(req.body?.ordenId);
+  const compra = Number.isInteger(ordenId) && ordenId > 0
+    ? db
+        .prepare(
+          `SELECT o.id
+           FROM ordenes o
+           JOIN orden_items i ON i.orden_id = o.id
+           WHERE o.id = ? AND o.usuario_id = ? AND i.producto_id = ? AND o.estado IN (${ESTADOS_SQL})`
+        )
+        .get(ordenId, req.usuario.id, producto.id, ...ESTADOS_COMPRA_CONFIRMADA)
+    : compraParaResena(producto.id, req.usuario.id);
+  if (!compra) {
+    return res.status(403).json({ error: 'Solo puedes reseñar un producto de una compra confirmada o pagada.' });
+  }
+  const repetida = db
+    .prepare('SELECT id FROM resenas WHERE orden_id = ? AND producto_id = ?')
+    .get(compra.id, producto.id);
+  if (repetida) {
+    return res.status(409).json({ error: 'Ya dejaste una reseña de esta compra.' });
+  }
+
+  const guardar = db.transaction(() => {
+    const creada = db
+      .prepare(
+        `INSERT INTO resenas (producto_id, usuario_id, orden_id, calificacion, comentario)
+         VALUES (?, ?, ?, ?, ?)`
+      )
+      .run(producto.id, req.usuario.id, compra.id, calificacion, comentario);
+    recalcularProducto(producto.id);
+    return creada.lastInsertRowid;
+  });
+
+  const id = guardar();
+  const fila = db
+    .prepare(
+      `SELECT r.id, r.calificacion, r.comentario, r.created_at, u.nombre
+       FROM resenas r JOIN usuarios u ON u.id = r.usuario_id WHERE r.id = ?`
+    )
+    .get(id);
+  const actualizado = recalcularProducto(producto.id);
+  res.status(201).json({
+    id: fila.id,
+    autor: fila.nombre,
+    usuarioId: req.usuario.id,
+    calificacion: fila.calificacion,
+    comentario: fila.comentario,
+    createdAt: fila.created_at,
+    promedio: actualizado.promedio,
+    numResenas: actualizado.numResenas,
+  });
+});
+
+router.put('/:id/resenas/:resenaId', exigirSesion, responderResena);
+router.patch('/:id/resenas/:resenaId', exigirSesion, responderResena);
 
 module.exports = router;

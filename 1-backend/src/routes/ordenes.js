@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const express = require('express');
 const { db } = require('../db');
 const { exigirSesion } = require('../auth');
+const { anularComisiones, registrarPendientes, registrarSiPagada } = require('../comisiones');
 const { COMISION_PLATAFORMA, redondear, texto } = require('../utils');
 
 const router = express.Router();
@@ -80,6 +81,10 @@ function mapOrden(fila, usuario, alcance) {
       netoEmprendedor: redondear(fila.total - fila.comision_afiliado - fila.comision_plataforma),
     },
     estado: fila.estado,
+    comisionesRegistradas: Boolean(
+      db.prepare(`SELECT 1 FROM comisiones WHERE orden_id = ? AND estado = 'confirmada' LIMIT 1`).get(fila.id)
+    ),
+    avisoAfiliado: null,
     puedeActualizar: actualizar,
     createdAt: fila.created_at,
   };
@@ -113,12 +118,17 @@ router.post('/', exigirSesion, (req, res) => {
   }
 
   let enlace = null;
+  let avisoAfiliado = null;
   if (codigoAfiliado) {
     enlace = db
       .prepare('SELECT * FROM enlaces_afiliados WHERE codigo = ?')
       .get(codigoAfiliado);
     if (!enlace) {
       return res.status(400).json({ error: 'El código de afiliado no existe.' });
+    }
+    if (enlace.usuario_id && Number(enlace.usuario_id) === Number(req.usuario.id)) {
+      avisoAfiliado = 'Tu propio enlace no atribuye la compra.';
+      enlace = null;
     }
   }
 
@@ -156,13 +166,18 @@ router.post('/', exigirSesion, (req, res) => {
   }
 
   const total = redondear(lineas.reduce((suma, linea) => suma + linea.subtotal, 0));
-  const baseAfiliado = enlace
+  let baseAfiliado = enlace
     ? redondear(
         lineas
           .filter((linea) => linea.productoId === enlace.producto_id)
           .reduce((suma, linea) => suma + linea.subtotal, 0)
       )
     : 0;
+  if (enlace && baseAfiliado <= 0) {
+    avisoAfiliado = 'El código corresponde a un producto que no está en este pedido, así que la venta no se atribuye.';
+    enlace = null;
+    baseAfiliado = 0;
+  }
   const comisionAfiliado = redondear(baseAfiliado * (enlace ? enlace.porcentaje_afiliado / 100 : 0));
   const comisionPlataforma = redondear(total * COMISION_PLATAFORMA);
 
@@ -171,17 +186,18 @@ router.post('/', exigirSesion, (req, res) => {
       .prepare(
         `INSERT INTO ordenes (
            comprador, total, comision_afiliado, comision_plataforma,
-           codigo_afiliado, vino_por_afiliado, usuario_id, estado
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, 'pendiente de pago')`
+           codigo_afiliado, vino_por_afiliado, usuario_id, enlace_id, estado
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pendiente de pago')`
       )
       .run(
         comprador,
         total,
         comisionAfiliado,
         comisionPlataforma,
-        codigoAfiliado,
+        enlace ? codigoAfiliado : null,
         enlace ? 1 : 0,
-        req.usuario.id
+        req.usuario.id,
+        enlace ? enlace.id : null
       );
 
     const insertarItem = db.prepare(
@@ -211,6 +227,7 @@ router.post('/', exigirSesion, (req, res) => {
         insertarEntrega.run(guardado.lastInsertRowid, tokenHash);
       }
     }
+    registrarPendientes(orden.lastInsertRowid);
     return orden.lastInsertRowid;
   });
 
@@ -220,6 +237,7 @@ router.post('/', exigirSesion, (req, res) => {
   respuesta.nombreAfiliado = enlace ? enlace.nombre_afiliado : null;
   respuesta.comisiones.afiliadoPorcentaje = enlace ? enlace.porcentaje_afiliado : 0;
   respuesta.comisiones.baseAfiliado = baseAfiliado;
+  respuesta.avisoAfiliado = avisoAfiliado;
   res.status(201).json(respuesta);
 });
 
@@ -285,6 +303,8 @@ router.patch('/:id/estado', exigirSesion, (req, res) => {
   }
 
   db.prepare('UPDATE ordenes SET estado = ? WHERE id = ?').run(estado, fila.id);
+  if (estado === 'cancelado') anularComisiones(fila.id);
+  if (estado === 'pagado') registrarSiPagada(fila.id);
   const actualizada = db.prepare('SELECT * FROM ordenes WHERE id = ?').get(fila.id);
   const alcance = Number(actualizada.usuario_id) === Number(req.usuario.id) ? 'comprador' : 'tienda';
   res.json(mapOrden(actualizada, req.usuario, alcance));

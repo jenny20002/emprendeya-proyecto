@@ -19,3 +19,11 @@ export function lempiras(valor) {
 export function tipoLabel(tipo) {
   return tipo === 'digital' ? 'Digital' : 'Físico'
 }
+
+export function fecha(valor) {
+  if (!valor) return ''
+  const iso = valor.includes('T') ? valor : `${valor.replace(' ', 'T')}Z`
+  const fechaValor = new Date(iso)
+  if (Number.isNaN(fechaValor.getTime())) return valor
+  return fechaValor.toLocaleString('es-HN', { dateStyle: 'medium', timeStyle: 'short' })
+}

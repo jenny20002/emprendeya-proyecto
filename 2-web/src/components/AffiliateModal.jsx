@@ -1,10 +1,15 @@
 import { Copy, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { useAuth } from '../context/AuthContext'
 import { lempiras } from '../format'
 
-export default function AffiliateModal({ producto, onClose }) {
+export default function AffiliateModal({ producto, onClose, onNavigate }) {
+  const { usuario } = useAuth()
   const [nombre, setNombre] = useState('')
+  useEffect(() => {
+    if (usuario) setNombre(usuario.nombre)
+  }, [usuario])
   const [resultado, setResultado] = useState(null)
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -50,12 +55,25 @@ export default function AffiliateModal({ producto, onClose }) {
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#F97316]">Programa de afiliados</p>
         <h2 className="mt-1 pr-10 font-display text-2xl text-[#1E3A8A]">Generar Link de Afiliado</h2>
         <p className="mt-2 text-sm text-slate-600">{producto.nombre} · {lempiras(producto.precio)}</p>
-        <form onSubmit={generar} className="mt-4 space-y-3">
-          <input className="field" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Nombre del afiliado" />
-          <button className="btn btn-coral w-full" disabled={enviando}>
-            {enviando ? 'Generando…' : 'Generar enlace'}
+        {usuario ? (
+          <form onSubmit={generar} className="mt-4 space-y-3">
+            <input className="field" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Nombre del afiliado" />
+            <button className="btn btn-coral w-full" disabled={enviando}>
+              {enviando ? 'Generando…' : 'Generar enlace'}
+            </button>
+          </form>
+        ) : (
+          <button
+            className="btn btn-coral mt-4 w-full"
+            type="button"
+            onClick={() => {
+              onClose()
+              onNavigate?.('cuenta')
+            }}
+          >
+            Inicia sesión para generar tu enlace
           </button>
-        </form>
+        )}
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
         {resultado && (
           <div className="mt-4 rounded-3xl bg-[#F4F7FB] p-4 text-sm">

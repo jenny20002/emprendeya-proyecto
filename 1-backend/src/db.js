@@ -3,6 +3,7 @@ const Database = require('better-sqlite3');
 const { seedIfEmpty } = require('./seed');
 const { dataDir, uploadsDir, dbFileName } = require('./paths');
 const { prepararAlmacenamiento } = require('./migrateStorage');
+const { redondear } = require('./utils');
 
 const almacenamiento = prepararAlmacenamiento();
 console.log(
@@ -116,6 +117,11 @@ function asegurarColumna(tabla, columna, sql) {
 asegurarColumna('tiendas', 'codigo_dueno', 'ALTER TABLE tiendas ADD COLUMN codigo_dueno TEXT');
 asegurarColumna('tiendas', 'usuario_id', 'ALTER TABLE tiendas ADD COLUMN usuario_id INTEGER');
 asegurarColumna('ordenes', 'usuario_id', 'ALTER TABLE ordenes ADD COLUMN usuario_id INTEGER');
+asegurarColumna('ordenes', 'enlace_id', 'ALTER TABLE ordenes ADD COLUMN enlace_id INTEGER');
+asegurarColumna('enlaces_afiliados', 'usuario_id', 'ALTER TABLE enlaces_afiliados ADD COLUMN usuario_id INTEGER');
+asegurarColumna('enlaces_afiliados', 'afiliado_id', 'ALTER TABLE enlaces_afiliados ADD COLUMN afiliado_id INTEGER');
+asegurarColumna('productos', 'calificacion_historica', 'ALTER TABLE productos ADD COLUMN calificacion_historica REAL');
+asegurarColumna('productos', 'num_resenas_historicas', 'ALTER TABLE productos ADD COLUMN num_resenas_historicas INTEGER NOT NULL DEFAULT 0');
 asegurarColumna('orden_items', 'tipo', 'ALTER TABLE orden_items ADD COLUMN tipo TEXT');
 asegurarColumna('orden_items', 'tienda_id', 'ALTER TABLE orden_items ADD COLUMN tienda_id INTEGER');
 asegurarColumna('orden_items', 'descripcion', 'ALTER TABLE orden_items ADD COLUMN descripcion TEXT');
@@ -130,6 +136,68 @@ db.exec(`
   SET tienda_id = (SELECT p.tienda_id FROM productos p WHERE p.id = orden_items.producto_id)
   WHERE tienda_id IS NULL
     AND EXISTS (SELECT 1 FROM productos p WHERE p.id = orden_items.producto_id);
+
+  UPDATE ordenes
+  SET enlace_id = (
+    SELECT e.id FROM enlaces_afiliados e WHERE e.codigo = ordenes.codigo_afiliado
+  )
+  WHERE enlace_id IS NULL
+    AND codigo_afiliado IS NOT NULL
+    AND EXISTS (
+      SELECT 1 FROM enlaces_afiliados e WHERE e.codigo = ordenes.codigo_afiliado
+    );
+
+  CREATE TABLE IF NOT EXISTS visitas_afiliado (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    enlace_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (enlace_id) REFERENCES enlaces_afiliados(id)
+  );
+
+  CREATE TABLE IF NOT EXISTS afiliados (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id INTEGER NOT NULL UNIQUE,
+    nombre TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+  );
+
+  CREATE TABLE IF NOT EXISTS comisiones (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    orden_id INTEGER NOT NULL,
+    enlace_id INTEGER,
+    usuario_id INTEGER,
+    tipo TEXT NOT NULL CHECK (tipo IN ('plataforma', 'afiliado')),
+    porcentaje REAL NOT NULL,
+    base REAL NOT NULL,
+    monto REAL NOT NULL,
+    estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'confirmada')),
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (orden_id) REFERENCES ordenes(id),
+    FOREIGN KEY (enlace_id) REFERENCES enlaces_afiliados(id),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+  );
+
+  CREATE UNIQUE INDEX IF NOT EXISTS comisiones_orden_tipo ON comisiones(orden_id, tipo);
+
+  CREATE UNIQUE INDEX IF NOT EXISTS enlaces_usuario_producto
+    ON enlaces_afiliados(usuario_id, producto_id)
+    WHERE usuario_id IS NOT NULL;
+
+  CREATE TABLE IF NOT EXISTS resenas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    producto_id INTEGER NOT NULL,
+    usuario_id INTEGER NOT NULL,
+    orden_id INTEGER NOT NULL,
+    calificacion INTEGER NOT NULL CHECK (calificacion BETWEEN 1 AND 5),
+    comentario TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (producto_id) REFERENCES productos(id),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+    FOREIGN KEY (orden_id) REFERENCES ordenes(id)
+  );
+
+  CREATE UNIQUE INDEX IF NOT EXISTS resenas_compra_producto ON resenas(orden_id, producto_id);
 
   CREATE TABLE IF NOT EXISTS entregas_digitales (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -196,7 +264,46 @@ if (productoObligatorio || !tieneConversacion || !tieneUsuarioMensaje) {
   db.pragma('foreign_keys = ON');
 }
 
+asegurarColumna('comisiones', 'estado', "ALTER TABLE comisiones ADD COLUMN estado TEXT NOT NULL DEFAULT 'confirmada'");
+
 seedIfEmpty(db);
+
+db.exec(`
+  UPDATE productos
+  SET calificacion_historica = calificacion,
+      num_resenas_historicas = num_resenas
+  WHERE calificacion_historica IS NULL
+    AND num_resenas > 0
+    AND NOT EXISTS (SELECT 1 FROM resenas r WHERE r.producto_id = productos.id);
+
+  INSERT INTO afiliados (usuario_id, nombre)
+  SELECT e.usuario_id, MIN(e.nombre_afiliado)
+  FROM enlaces_afiliados e
+  WHERE e.usuario_id IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM afiliados a WHERE a.usuario_id = e.usuario_id)
+  GROUP BY e.usuario_id;
+
+  UPDATE enlaces_afiliados
+  SET afiliado_id = (
+    SELECT a.id FROM afiliados a WHERE a.usuario_id = enlaces_afiliados.usuario_id
+  )
+  WHERE afiliado_id IS NULL
+    AND usuario_id IS NOT NULL;
+`);
+
+function recalcularProducto(productoId) {
+  const fila = db
+    .prepare('SELECT COUNT(*) AS total, AVG(calificacion) AS promedio FROM resenas WHERE producto_id = ?')
+    .get(productoId);
+  const total = fila.total || 0;
+  const promedio = total ? redondear(fila.promedio) : 0;
+  db.prepare('UPDATE productos SET calificacion = ?, num_resenas = ? WHERE id = ?').run(promedio, total, productoId);
+  return { promedio, numResenas: total };
+}
+
+for (const producto of db.prepare('SELECT id FROM productos').all()) {
+  recalcularProducto(producto.id);
+}
 
 const bloquearSemilla = db.prepare(
   `UPDATE tiendas SET codigo_dueno = 'SEMILLA' WHERE nombre = ? AND codigo_dueno IS NULL`
@@ -242,8 +349,11 @@ function mapProducto(row) {
     tipo: row.tipo,
     categoria: row.categoria,
     imagen: row.imagen,
-    calificacion: row.calificacion,
+    calificacion: row.num_resenas > 0 ? row.calificacion : 0,
     numResenas: row.num_resenas,
+    resenasVerificadas: row.num_resenas,
+    calificacionHistorica: row.calificacion_historica ?? null,
+    numResenasHistoricas: row.num_resenas_historicas || 0,
     destacado: Boolean(row.destacado),
     createdAt: row.created_at,
   };
@@ -277,4 +387,5 @@ module.exports = {
   mapProducto,
   mapMensaje,
   PRODUCTO_SELECT,
+  recalcularProducto,
 };

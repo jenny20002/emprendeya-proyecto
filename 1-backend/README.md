@@ -108,7 +108,15 @@ curl -X POST http://localhost:3000/api/tiendas \
 
 ### `POST /api/afiliados/generar`
 
-Recibe `idProducto` y `nombreAfiliado`. Devuelve un código y un enlace único, más la comisión del 2% y el 8% de plataforma sobre el precio actual.
+Requiere sesión. `POST /api/afiliados/registro` inscribe la cuenta. Cualquier usuario registrado puede participar: queda con identificador, nombre, enlaces, productos recomendados, ventas atribuidas y comisiones. `POST /api/afiliados/generar` crea un enlace único del producto para esa cuenta, o devuelve el que ya tenía, y también inscribe si todavía no lo estaba. `GET /api/afiliados/yo` es el panel con visitas, ventas y comisiones pendientes o confirmadas. No inventa cifras.
+
+El 2% del afiliado se calcula sobre el producto referido y el 8% de la plataforma sobre el total del pedido. Cada comisión se guarda ligada al pedido con estado `pendiente`. Pasa a `confirmada` solo cuando el pedido está `pagado`. Un pedido cancelado pierde esas filas. La misma cuenta no se atribuye su propio enlace, y un código no atribuye la venta si el producto recomendado no va en el pedido. Un segundo enlace del mismo afiliado y producto no se crea.
+
+`GET /r/:codigo` cuenta la visita y, en el navegador, abre ese producto en el marketplace con `?ref=` y `producto`. La referencia se conserva durante la compra y un enlace posterior no reemplaza la primera. Una petición de API recibe el producto en JSON.
+
+### `POST /api/productos/:id/resenas`
+
+El comprador califica de 1 a 5 y escribe un comentario si el producto está en un pedido suyo confirmado o pagado. Un visitante sin sesión no puede publicar. No se puede repetir la reseña de la misma compra y producto, ni modificar la valoración de otra persona. El promedio y la cantidad se recalculan solo con esas reseñas. Las cifras históricas del catálogo de ejemplo se conservan aparte y no se muestran como opiniones verificadas.
 
 ```bash
 curl -X POST http://localhost:3000/api/afiliados/generar \

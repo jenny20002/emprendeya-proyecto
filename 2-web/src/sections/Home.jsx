@@ -103,7 +103,17 @@ export default function Home({ onNavigate, onAdd, onChat, onAffiliate }) {
         {error && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
           {destacados.map((producto) => (
-            <ProductCard key={producto.id} producto={producto} onAdd={onAdd} onChat={onChat} onAffiliate={onAffiliate} />
+            <ProductCard
+              key={producto.id}
+              producto={producto}
+              onAdd={onAdd}
+              onChat={onChat}
+              onAffiliate={onAffiliate}
+              onNavigate={onNavigate}
+              onCalificacion={(id, cambios) => {
+                setProductos((lista) => lista.map((item) => (item.id === id ? { ...item, ...cambios } : item)))
+              }}
+            />
           ))}
         </div>
       </section>

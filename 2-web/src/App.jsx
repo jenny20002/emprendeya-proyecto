@@ -52,8 +52,9 @@ function Shell() {
 
   useEffect(() => {
     const hash = `#${seccion}`
-    if (window.location.hash !== hash) {
-      window.history.replaceState(null, '', hash)
+    const siguiente = `${window.location.pathname}${window.location.search}${hash}`
+    if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== siguiente) {
+      window.history.replaceState(null, '', siguiente)
     }
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [seccion])
@@ -90,7 +91,7 @@ function Shell() {
           onNavigate={setSeccion}
         />
       )}
-      {afiliado && <AffiliateModal producto={afiliado} onClose={() => setAfiliado(null)} />}
+      {afiliado && <AffiliateModal producto={afiliado} onClose={() => setAfiliado(null)} onNavigate={setSeccion} />}
     </div>
   )
 }

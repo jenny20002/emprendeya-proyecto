@@ -31,7 +31,12 @@ app.get('/api', (_req, res) => {
     publicarProducto: 'POST /api/productos',
     tiendas: 'GET /api/tiendas',
     crearTienda: 'POST /api/tiendas',
-    afiliados: 'POST /api/afiliados/generar',
+    afiliados: 'POST /api/afiliados/registro',
+    panelAfiliado: 'GET /api/afiliados/yo',
+    generarEnlace: 'POST /api/afiliados/generar',
+    misEnlaces: 'GET /api/afiliados/mios',
+    comisiones: 'GET /api/afiliados/comisiones',
+    resenas: 'GET|POST /api/productos/:id/resenas',
     referido: 'GET /r/:codigo',
     chat: 'GET /api/chat/:productoId',
     conversaciones: 'GET /api/chat/conversaciones',
@@ -76,6 +81,10 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: 'Error interno del servidor.' });
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`EmprendeYa API escuchando en http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`EmprendeYa API escuchando en http://localhost:${PORT}`);
+  });
+}
+
+module.exports = { app };

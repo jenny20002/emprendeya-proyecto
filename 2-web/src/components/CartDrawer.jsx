@@ -100,8 +100,11 @@ export default function CartDrawer({ onNavigate }) {
               <p className="mt-1">Total {lempiras(orden.total)}. Estado: pendiente de pago.</p>
               <p className="mt-1">No hay una pasarela configurada, así que el pedido no queda marcado como pagado.</p>
               {orden.vinoPorAfiliado && (
-                <p className="mt-1">Llegó por el afiliado {orden.nombreAfiliado}. Comisión {lempiras(orden.comisiones.afiliadoMonto)}.</p>
+                <p className="mt-1">
+                  Quedó atribuida a {orden.nombreAfiliado}. La comisión del 2% está pendiente y se confirma solo si el pedido se paga.
+                </p>
               )}
+              {orden.avisoAfiliado && <p className="mt-1">{orden.avisoAfiliado}</p>}
             </div>
           )}
         </div>
